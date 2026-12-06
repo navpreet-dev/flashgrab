@@ -133,6 +133,18 @@ def cookies_args():
     return ["--cookies", path]
 
 
+def ytdlp_extra_args():
+    """Return JS runtime and YouTube player client arguments for reliable extraction."""
+    args = []
+    if shutil.which("node"):
+        args.extend(["--js-runtimes", "node"])
+    cargs = cookies_args()
+    args.extend(cargs)
+    if not cargs:
+        args.extend(["--extractor-args", "youtube:player_client=default,android_vr,android,ios"])
+    return args
+
+
 def resolve_ytdlp(url, base):
     """A platform page: let yt-dlp extract it, then hand out its direct media URLs."""
     cmd = ytdlp_cmd()
@@ -140,14 +152,18 @@ def resolve_ytdlp(url, base):
         return fail(422, "unsupported",
                     "This platform link needs yt-dlp on this computer. Install it with  pip install yt-dlp  and restart the engine.")
     try:
-        out = subprocess.run(cmd + ["-J", "--no-playlist", "--no-warnings", "--no-progress"] + cookies_args() + [url],
+        out = subprocess.run(cmd + ["-J", "--no-playlist", "--no-warnings", "--no-progress"] + ytdlp_extra_args() + [url],
                              capture_output=True, text=True, timeout=40)
     except subprocess.TimeoutExpired:
         return fail(504, "unavailable", "The platform took too long to answer.")
     if out.returncode != 0:
+        if out.stderr:
+            sys.stderr.write("yt-dlp error for %s:\n%s\n" % (url, out.stderr.strip()))
         tail = (out.stderr or "").strip().splitlines()
         msg = tail[-1][:220] if tail else "yt-dlp could not extract this link."
         private = any(w in msg.lower() for w in ("private", "login", "sign in", "cookies"))
+        if "failed to extract any player response" in msg.lower():
+            msg = "YouTube blocked or returned no player data from this server IP. Try again in a moment or configure YTDLP_COOKIES."
         return fail(422, "private" if private else "unavailable", msg)
     try:
         info = json.loads(out.stdout)
