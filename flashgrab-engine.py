@@ -94,36 +94,54 @@ def fail(code, error, message):
     return code, {"error": error, "message": message}
 
 
+OTHER_EXT = re.compile(
+    r"\.(zip|rar|7z|tar|gz|tgz|bz2|xz|pdf|doc|docx|xls|xlsx|ppt|pptx|apk|iso|txt|csv|json|epub)$", re.I)
+
+
+def _probe_url(url, allow_get_fallback=False):
+    """Fetch headers for a direct file URL using HEAD, optionally falling back to ranged GET on 405."""
+    for method, extra in (("HEAD", {}), ("GET", {"Range": "bytes=0-0"})):
+        try:
+            req = urllib.request.Request(url, method=method, headers={"User-Agent": UA, **extra})
+            with urllib.request.urlopen(req, timeout=5) as res:
+                ctype = (res.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                cr = res.headers.get("Content-Range") or ""
+                if "/" in cr and cr.rsplit("/", 1)[1].isdigit():
+                    size = int(cr.rsplit("/", 1)[1])
+                else:
+                    size = int(res.headers.get("Content-Length") or 0)
+                return ctype, size
+        except urllib.error.HTTPError as e:
+            if method == "HEAD" and allow_get_fallback and e.code in (405, 501):
+                continue
+            return "", 0
+        except (urllib.error.URLError, OSError, ValueError):
+            return "", 0
+    return "", 0
+
+
 def resolve_direct(url):
-    """A link that already points at a media file: offer it through the engine."""
+    """A link that already points at a media or downloadable file: offer it through the engine."""
     path = urlparse(url).path
     ext = os.path.splitext(path)[1].lstrip(".").lower()
-    if not MEDIA_EXT.search(path):
-        try:
-            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=10) as res:
-                ctype = (res.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-            if not ctype.startswith(("audio/", "video/", "image/")):
-                return None
-            ext = {"video/mp4": "mp4", "audio/mpeg": "mp3", "image/jpeg": "jpg"}.get(ctype, "bin")
-        except (urllib.error.URLError, OSError):
+    is_media = bool(MEDIA_EXT.search(path))
+    is_other = bool(OTHER_EXT.search(path))
+    if not is_media and not is_other and is_youtube_url(url):
+        return None
+    ctype, size = _probe_url(url, allow_get_fallback=(is_media or is_other))
+    if ctype.startswith("text/html"):
+        return None
+    if not is_media and not is_other:
+        if not ctype.startswith(("audio/", "video/", "image/")):
             return None
-    kind = "video" if ext in ("mp4", "m4v", "mov", "webm", "mkv", "avi") else "audio" if ext in (
-        "mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac") else "image"
+        ext = {"video/mp4": "mp4", "audio/mpeg": "mp3", "image/jpeg": "jpg"}.get(ctype, ctype.split("/")[1].split("+")[0] if "/" in ctype else "bin")
+    kind = ("video" if ext in ("mp4", "m4v", "mov", "webm", "mkv", "avi")
+            else "audio" if ext in ("mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac")
+            else "image" if ext in ("jpg", "jpeg", "png", "gif", "webp")
+            else "other")
+    if not is_media and not is_other and ctype:
+        kind = {"audio": "audio", "video": "video", "image": "image"}.get(ctype.split("/")[0], kind)
     name = os.path.basename(path) or ("file." + ext)
-    # a HEAD costs one request and gives the browser a real size for the progress bar
-    size = 0
-    try:
-        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=10) as res:
-            size = int(res.headers.get("Content-Length") or 0)
-            ctype = (res.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-            if ext == "bin" and ctype:
-                ext = ctype.split("/")[1].split("+")[0]
-            if not MEDIA_EXT.search(path) and ctype:
-                kind = {"audio": "audio", "video": "video", "image": "image"}.get(ctype.split("/")[0], kind)
-    except (urllib.error.URLError, OSError, ValueError):
-        pass
     return {
         "platform": urlparse(url).hostname or "",
         "type": kind,
@@ -151,6 +169,24 @@ def cookies_path():
     return path
 
 
+def js_runtime_status():
+    """Return available JS runtimes for /health diagnostics."""
+    found = []
+    if shutil.which("deno"):
+        found.append("deno")
+    else:
+        try:
+            import sysconfig
+            deno_bin = os.path.join(sysconfig.get_path("scripts"), "deno" + (sysconfig.get_config_var("EXE") or ""))
+            if os.path.isfile(deno_bin):
+                found.append("deno")
+        except Exception:
+            pass
+    if shutil.which("node"):
+        found.append("node")
+    return found
+
+
 def is_youtube_url(url):
     host = (urlparse(url).hostname or "").lower()
     return any(host == d or host.endswith("." + d) for d in ("youtube.com", "youtu.be", "youtube-nocookie.com"))
@@ -159,18 +195,19 @@ def is_youtube_url(url):
 def _extract_in_process(yt_dlp, url, cookiefile, clients=None, use_js=False, timeout=12):
     """Run yt_dlp.YoutubeDL directly in memory with no subprocess startup overhead."""
     errors = []
+    warnings = []
 
     class _QuietLogger:
         def debug(self, msg):
             pass
         def warning(self, msg):
-            pass
+            warnings.append(str(msg))
         def error(self, msg):
             errors.append(str(msg))
 
     opts = {
         "quiet": True,
-        "no_warnings": True,
+        "no_warnings": False,
         "noplaylist": True,
         "skip_download": True,
         "socket_timeout": timeout,
@@ -178,6 +215,9 @@ def _extract_in_process(yt_dlp, url, cookiefile, clients=None, use_js=False, tim
         "extractor_retries": 1,
         "logger": _QuietLogger(),
     }
+    proxy = (os.environ.get("YTDLP_PROXY") or "").strip()
+    if proxy:
+        opts["proxy"] = proxy
     if cookiefile:
         opts["cookiefile"] = cookiefile
     if clients:
@@ -195,17 +235,20 @@ def _extract_in_process(yt_dlp, url, cookiefile, clients=None, use_js=False, tim
             info = ydl.extract_info(url, download=False)
             if not info:
                 raise ValueError(errors[-1] if errors else "yt-dlp returned no media info.")
-            return info, None
+            return info, None, warnings
     except Exception as exc:
         msg = (errors[-1] if errors else str(exc)) or "yt-dlp could not extract this link."
-        return None, msg
+        return None, msg, warnings
 
 
 def _extract_via_cli(url, cookiefile):
     cmd = ytdlp_cmd()
     if not cmd:
-        return None, "missing_ytdlp"
+        return None, "missing_ytdlp", []
     args = cmd + ["-J", "--no-playlist", "--no-warnings", "--no-progress", "--socket-timeout", "12"]
+    proxy = (os.environ.get("YTDLP_PROXY") or "").strip()
+    if proxy:
+        args.extend(["--proxy", proxy])
     if cookiefile:
         args.extend(["--cookies", cookiefile])
     elif is_youtube_url(url):
@@ -213,68 +256,60 @@ def _extract_via_cli(url, cookiefile):
     try:
         out = subprocess.run(args + [url], capture_output=True, text=True, timeout=30)
     except subprocess.TimeoutExpired:
-        return None, "timeout"
+        return None, "timeout", []
     if out.returncode != 0:
         tail = (out.stderr or "").strip().splitlines()
-        return None, tail[-1] if tail else "yt-dlp could not extract this link."
+        return None, tail[-1] if tail else "yt-dlp could not extract this link.", tail
     try:
-        return json.loads(out.stdout), None
+        return json.loads(out.stdout), None, []
     except ValueError:
-        return None, "yt-dlp returned data this engine could not read."
+        return None, "yt-dlp returned data this engine could not read.", []
 
 
-def resolve_ytdlp(url, base):
-    """A platform page: let yt-dlp extract it, then hand out its direct media URLs."""
-    cookiefile = cookies_path()
-    yt_dlp = get_ytdlp_module()
-    info, err = None, None
-    if yt_dlp is not None:
-        if is_youtube_url(url) and not cookiefile:
-            # Fast pass: JS-less clients skip downloading player.js and running Deno (~1-2s)
-            info, err = _extract_in_process(
-                yt_dlp, url, None, clients=["ios_producer", "visionos"], use_js=False, timeout=10
-            )
-            if not info or not (info.get("formats") or []):
-                # Fallback pass: single JS-capable client with Deno/Node
-                info2, err2 = _extract_in_process(
-                    yt_dlp, url, None, clients=["tv_samsung"], use_js=True, timeout=15
-                )
-                if info2 and (info2.get("formats") or []):
-                    info, err = info2, None
-                elif err2 and not err:
-                    err = err2
-        else:
-            info, err = _extract_in_process(yt_dlp, url, cookiefile, use_js=True, timeout=15)
-    else:
-        info, err = _extract_via_cli(url, cookiefile)
-        if err == "missing_ytdlp":
-            return fail(422, "unsupported",
-                        "This platform link needs yt-dlp on this computer. Install it with  pip install yt-dlp  and restart the engine.")
-        if err == "timeout":
-            return fail(504, "unavailable", "The platform took too long to answer.")
+def _collect_entry_formats(entry, prefix=""):
+    """Extract normalized candidate formats from a single yt-dlp info/entry dict."""
+    raw_formats = list(entry.get("formats") or [])
+    if not raw_formats and entry.get("url"):
+        raw_formats = [{
+            "format_id": entry.get("format_id") or "direct",
+            "url": entry["url"],
+            "ext": entry.get("ext") or "mp4",
+            "protocol": entry.get("protocol") or "",
+            "vcodec": entry.get("vcodec") or "",
+            "acodec": entry.get("acodec") or "",
+            "height": entry.get("height"),
+            "abr": entry.get("abr"),
+            "tbr": entry.get("tbr"),
+            "filesize": entry.get("filesize") or entry.get("filesize_approx") or 0,
+            "http_headers": entry.get("http_headers"),
+        }]
 
-    if not info:
-        sys.stderr.write("yt-dlp error for %s: %s\n" % (url, err))
-        msg = str(err or "yt-dlp could not extract this link.").splitlines()[-1][:220]
-        private = any(w in msg.lower() for w in ("private", "login", "sign in", "cookies"))
-        if "failed to extract any player response" in msg.lower():
-            msg = "YouTube returned no player data from this server IP. Try again in a moment or configure YTDLP_COOKIES."
-        return fail(422, "private" if private else "unavailable", msg)
-    combined, video_only, audio_only = [], [], []
-    for f in info.get("formats") or []:
+    combined, video_only, audio_only, images = [], [], [], []
+    image_exts = ("jpg", "jpeg", "png", "gif", "webp", "avif")
+    audio_exts = ("mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac")
+    for f in raw_formats:
+        furl = str(f.get("url") or "")
         proto = str(f.get("protocol") or "").lower()
-        if not f.get("url") or proto not in ("http", "https"):
+        if not furl.startswith(("http://", "https://")):
+            continue
+        if proto and proto not in ("http", "https"):
             continue
         ext = str(f.get("ext") or "bin").lower()
-        vcodec = str(f.get("vcodec") or "none")
-        acodec = str(f.get("acodec") or "none")
-        is_audio = (vcodec == "none") or ext in ("mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac")
-        kind = "audio" if is_audio else "video"
+        if ext == "unknown_video":
+            ext = "mp4"
+        vcodec = str(f.get("vcodec") or "")
+        acodec = str(f.get("acodec") or "")
+        if ext in image_exts:
+            kind = "image"
+        elif vcodec == "none" or ext in audio_exts:
+            kind = "audio"
+        else:
+            kind = "video"
         size = f.get("filesize") or f.get("filesize_approx") or 0
         note = ""
         if kind == "audio" and f.get("abr"):
             note = f"{round(f['abr'])} kbps"
-        elif f.get("height"):
+        elif kind == "video" and f.get("height"):
             note = f"{f['height']}p"
         item = {
             "tbr": f.get("tbr") or 0,
@@ -285,55 +320,140 @@ def resolve_ytdlp(url, base):
             "note": note,
             "size": size if isinstance(size, (int, float)) else 0,
             "fid": str(f.get("format_id") or ""),
-            "url": f["url"],
+            "url": furl,
             "has_audio": acodec != "none",
+            "prefix": prefix,
         }
-        remember_headers(f["url"], f.get("http_headers"))
-        if kind == "audio":
+        remember_headers(furl, f.get("http_headers") or entry.get("http_headers"))
+        if kind == "image":
+            images.append(item)
+        elif kind == "audio":
             audio_only.append(item)
         elif acodec != "none":
             combined.append(item)
         else:
             video_only.append(item)
+    return combined, video_only, audio_only, images
 
-    combined.sort(key=lambda f: (f["height"], f["ext"] == "mp4", f["tbr"]), reverse=True)
-    video_only.sort(key=lambda f: (f["height"], f["ext"] == "mp4", f["tbr"]), reverse=True)
-    audio_only.sort(key=lambda f: (f["ext"] in ("m4a", "mp3"), f["abr"], f["tbr"]), reverse=True)
 
-    formats, seen_video, seen_audio = [], set(), set()
-    video_pool = combined if combined else video_only
-    for f in video_pool:
-        key = (f["ext"], f["note"])
-        if f["fid"] in seen_video or key in seen_video:
-            continue
-        seen_video.add(f["fid"])
-        seen_video.add(key)
-        suffix = "" if f["has_audio"] else " (video only)"
-        label = f["ext"].upper() + (" · " + f["note"] if f["note"] else "") + suffix
-        formats.append({"id": f["fid"], "label": label, "kind": "video", "ext": f["ext"],
-                        "quality": f["note"], "filesize": round(f["size"]), "url": f["url"]})
-        if len(formats) >= 4:
-            break
+def resolve_ytdlp(url, base):
+    """A platform page: let yt-dlp extract it, then hand out its direct media URLs."""
+    cookiefile = cookies_path()
+    yt_dlp = get_ytdlp_module()
+    info, err, warns = None, None, []
+    if yt_dlp is not None:
+        if is_youtube_url(url) and not cookiefile:
+            # Fast pass: JS-less clients skip downloading player.js and running Deno (~1-2s)
+            info, err, warns = _extract_in_process(
+                yt_dlp, url, None, clients=["ios_producer", "visionos"], use_js=False, timeout=10
+            )
+            if not info or not (info.get("formats") or info.get("url") or info.get("entries")):
+                # Fallback pass: JS-capable clients with Deno/Node
+                info2, err2, warns2 = _extract_in_process(
+                    yt_dlp, url, None, clients=["web_embedded", "tv_samsung"], use_js=True, timeout=15
+                )
+                warns.extend(warns2)
+                if info2 and (info2.get("formats") or info2.get("url") or info2.get("entries")):
+                    info, err = info2, None
+                elif err2 and not err:
+                    err = err2
+        else:
+            info, err, warns = _extract_in_process(yt_dlp, url, cookiefile, use_js=True, timeout=15)
+    else:
+        info, err, warns = _extract_via_cli(url, cookiefile)
+        if err == "missing_ytdlp":
+            return fail(422, "unsupported",
+                        "This platform link needs yt-dlp on this computer. Install it with  pip install yt-dlp  and restart the engine.")
+        if err == "timeout":
+            return fail(504, "unavailable", "The platform took too long to answer.")
 
-    audio_added = 0
-    for f in audio_only:
-        key = (f["ext"], f["note"])
-        if f["fid"] in seen_audio or key in seen_audio:
-            continue
-        seen_audio.add(f["fid"])
-        seen_audio.add(key)
-        label = f["ext"].upper() + (" · " + f["note"] if f["note"] else " · audio")
-        formats.append({"id": f["fid"], "label": label, "kind": "audio", "ext": f["ext"],
-                        "quality": f["note"], "filesize": round(f["size"]), "url": f["url"]})
-        audio_added += 1
-        if audio_added >= 2:
-            break
+    if not info:
+        sys.stderr.write("yt-dlp error for %s: %s | warnings: %s\n" % (url, err, " ; ".join(warns[-4:])))
+        joined = " ".join([str(err or "")] + warns).lower()
+        msg = str(err or "yt-dlp could not extract this link.").splitlines()[-1][:220]
+        private = any(w in joined for w in ("private", "login", "sign in", "cookies", "not a bot"))
+        if "not a bot" in joined or "sign in to confirm" in joined:
+            msg = "YouTube asked to sign in from this server IP (bot check). Configure YTDLP_COOKIES in Render to bypass."
+        elif "failed to extract any player response" in msg.lower():
+            hint = warns[-1][:140] if warns else ""
+            msg = "YouTube returned no player data from this server IP" + (f" ({hint})" if hint else "") + ". Configure YTDLP_COOKIES in Render if this IP is blocked."
+        return fail(422, "private" if private else "unavailable", msg)
+
+    # Unwrap single-item playlists or flatten multi-item carousels (e.g. Instagram/TikTok slides)
+    entries = [e for e in (info.get("entries") or []) if isinstance(e, dict)]
+    if entries and not (info.get("formats") or info.get("url")):
+        if len(entries) == 1:
+            single = entries[0]
+            for k in ("title", "uploader", "channel", "thumbnail", "extractor_key", "extractor", "duration"):
+                if not single.get(k) and info.get(k):
+                    single[k] = info[k]
+            info = single
+            entries = []
+
+    formats = []
+    if entries:
+        for idx, entry in enumerate(entries[:8], 1):
+            c, vo, ao, imgs = _collect_entry_formats(entry, prefix=f"Item {idx} · ")
+            c.sort(key=lambda f: (f["height"], f["ext"] == "mp4", f["tbr"]), reverse=True)
+            vo.sort(key=lambda f: (f["height"], f["ext"] == "mp4", f["tbr"]), reverse=True)
+            pick = (c or vo or imgs or ao)
+            if pick:
+                f = pick[0]
+                label = f["prefix"] + f["ext"].upper() + (" · " + f["note"] if f["note"] else "")
+                formats.append({"id": f"{idx}-{f['fid']}", "label": label, "kind": f["kind"], "ext": f["ext"],
+                                "quality": f["note"], "filesize": round(f["size"]), "url": f["url"]})
+    else:
+        combined, video_only, audio_only, images = _collect_entry_formats(info)
+        combined.sort(key=lambda f: (f["height"], f["ext"] == "mp4", f["tbr"]), reverse=True)
+        video_only.sort(key=lambda f: (f["height"], f["ext"] == "mp4", f["tbr"]), reverse=True)
+        audio_only.sort(key=lambda f: (f["ext"] in ("m4a", "mp3"), f["abr"], f["tbr"]), reverse=True)
+
+        seen_video, seen_audio, seen_img = set(), set(), set()
+        video_pool = combined if combined else video_only
+        for f in video_pool:
+            key = (f["ext"], f["note"])
+            if f["fid"] in seen_video or key in seen_video:
+                continue
+            seen_video.add(f["fid"])
+            seen_video.add(key)
+            suffix = "" if f["has_audio"] else " (video only)"
+            label = f["ext"].upper() + (" · " + f["note"] if f["note"] else "") + suffix
+            formats.append({"id": f["fid"], "label": label, "kind": "video", "ext": f["ext"],
+                            "quality": f["note"], "filesize": round(f["size"]), "url": f["url"]})
+            if len(formats) >= 4:
+                break
+
+        audio_added = 0
+        for f in audio_only:
+            key = (f["ext"], f["note"])
+            if f["fid"] in seen_audio or key in seen_audio:
+                continue
+            seen_audio.add(f["fid"])
+            seen_audio.add(key)
+            label = f["ext"].upper() + (" · " + f["note"] if f["note"] else " · audio")
+            formats.append({"id": f["fid"], "label": label, "kind": "audio", "ext": f["ext"],
+                            "quality": f["note"], "filesize": round(f["size"]), "url": f["url"]})
+            audio_added += 1
+            if audio_added >= 2:
+                break
+
+        if not formats:
+            for f in images:
+                key = (f["ext"], f["url"])
+                if key in seen_img:
+                    continue
+                seen_img.add(key)
+                label = f["ext"].upper() + (" · " + f["note"] if f["note"] else " · image")
+                formats.append({"id": f["fid"] or "img", "label": label, "kind": "image", "ext": f["ext"],
+                                "quality": f["note"], "filesize": round(f["size"]), "url": f["url"]})
+                if len(formats) >= 4:
+                    break
 
     if not formats:
         return fail(422, "unsupported", "No downloadable stream was found for this link.")
     return 200, {
         "platform": str(info.get("extractor_key") or info.get("extractor") or "").split(":")[0].lower(),
-        "type": "video" if formats[0]["kind"] == "video" else "audio",
+        "type": formats[0]["kind"],
         "title": str(info.get("title") or "").strip(),
         "author": str(info.get("uploader") or info.get("channel") or "").strip(),
         "thumbnail": str(info.get("thumbnail") or ""),
@@ -379,8 +499,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
+            yt_mod = get_ytdlp_module()
+            yt_ver = getattr(getattr(yt_mod, "version", None), "__version__", None) if yt_mod else None
             body = json.dumps({"ok": True, "name": "flashgrab-engine", "version": 1,
-                               "yt_dlp": bool(ytdlp_cmd())}).encode()
+                               "yt_dlp": bool(yt_mod or ytdlp_cmd()), "yt_dlp_version": yt_ver,
+                               "js_runtimes": js_runtime_status(), "cookies": bool(cookies_path())}).encode()
             self._headers(200, "application/json", {"Content-Length": str(len(body))})
             self.end_headers()
             self.wfile.write(body)
@@ -461,7 +584,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(*fail(422, "unsupported", "Only http and https files can be streamed."))
         headers = {"User-Agent": UA, "Accept": "*/*"}
         for k, v in HEADER_HINTS.get(target, {}).items():
-            if k.lower() in ("user-agent", "referer", "origin"):
+            if k.lower() in ("user-agent", "referer", "origin", "cookie", "accept", "accept-language"):
                 headers[k] = v
         rng = self.headers.get("Range")
         if rng:

@@ -799,6 +799,7 @@ html:has(dialog[open]){overflow:hidden}
 
     { id: 'instagram', name: 'Instagram', tags: 'Reels, stories, posts', hosts: ['instagram.com'], keep: [],
       kind(u) {
+        if (/^\/share\//.test(u.pathname)) return { type: 'link', label: 'Shared link' };
         const m = u.pathname.match(/^\/(p|reel|reels|stories|tv)\/([^/]+)/);
         if (!m) return { type: 'page', label: 'Profile or page' };
         if (m[1] === 'stories') return { type: 'story', label: 'Story', id: paths(u)[2] || m[2], note: 'Stories disappear after 24 hours and are shown only to logged-in users.' };
