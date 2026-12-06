@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlashGrab — Paste any link. Get the file.</title>
+<meta name="description" content="Paste a link from WhatsApp, Instagram, YouTube, TikTok, Facebook, X or almost any other platform. FlashGrab recognises the video, audio or photo behind it in under a millisecond, right in your browser, and streams the file to you. Nothing is stored on a server.">
+<meta name="theme-color" content="#F6F6F1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23121214'/%3E%3Cpath d='M18,5L8,18h6l-1.5,9L23,13.5h-6.5z' fill='%23C8F542'/%3E%3C/svg%3E">
+<style>
+/* ---------- tokens ---------- */
+:root{
+  --bg:#F6F6F1;--paper:#FFFFFF;--ink:#121214;--ink-2:#3D3D45;--muted:#6C6C76;
+  --line:#E5E5DC;--line-2:#D3D3C7;--tile:#F1F1EA;--tile-2:#E8E8DF;
+  --lime:#C8F542;--lime-ink:#1A2000;
+  --ok:#106B33;--ok-bg:#E7F6EC;--ok-line:#BFE5CC;
+  --warn:#925D00;--warn-bg:#FBF3D5;--warn-line:#EFD98F;
+  --err:#B42318;--err-bg:#FDECEA;--err-line:#F3C2BC;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","Segoe UI Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --radius:18px;--radius-sm:11px;
+  --shadow:0 1px 2px rgba(18,18,20,.05),0 14px 40px -18px rgba(18,18,20,.25);
+  /* brand colours, one per platform id */
+  --c-youtube:#FF0000;--c-instagram:#FF0069;--c-whatsapp:#25D366;--c-tiktok:#111113;--c-facebook:#0866FF;--c-x:#111113;
+  --c-reddit:#FF4500;--c-pinterest:#BD081C;--c-snapchat:#E3C200;--c-threads:#111113;--c-bluesky:#1185FE;--c-telegram:#26A5E4;
+  --c-tumblr:#36465D;--c-linkedin:#0A66C2;--c-vimeo:#1AB7EA;--c-dailymotion:#111113;--c-twitch:#9146FF;--c-loom:#625DF5;
+  --c-kick:#2DB912;--c-soundcloud:#FF5500;--c-mixcloud:#5000FF;--c-bandcamp:#408294;--c-archive:#666666;--c-drive:#4285F4;
+  --c-dropbox:#0061FF;--c-mediafire:#1299F3;--c-mega:#D9272E;--c-imgur:#1BB76E;--c-giphy:#FF6666;--c-kuaishou:#FF4906;
+  --c-xiaohongshu:#FF2442;--c-weibo:#E6162D;--c-vk:#0077FF;--c-ok:#EE8208;--c-bilibili:#00A1D6;--c-rumble:#6FAE1E;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:5rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 var(--font);-webkit-font-smoothing:antialiased}
+::selection{background:var(--lime);color:var(--lime-ink)}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.wrap{width:min(100% - 2.5rem,1120px);margin-inline:auto}
+.icon{width:1.15em;height:1.15em;flex:none;fill:currentColor;display:inline-block;vertical-align:-.18em}
+.skip{position:absolute;left:1rem;top:-4rem;z-index:100;background:var(--ink);color:#fff;padding:.6rem 1rem;border-radius:0 0 10px 10px;text-decoration:none;transition:top .15s}
+.skip:focus{top:0}
+
+/* ---------- header ---------- */
+.site-header{position:sticky;top:0;z-index:40;background:rgba(246,246,241,.88);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:64px}
+.brand{display:inline-flex;align-items:center;gap:.6rem;font-weight:800;font-size:1.1rem;letter-spacing:-.02em;text-decoration:none}
+.brand-mark{width:2rem;height:2rem;border-radius:9px;background:var(--ink);color:var(--lime);display:grid;place-items:center}
+.brand-mark .icon{width:1.2rem;height:1.2rem}
+.nav-links{display:none;gap:.15rem}
+.nav-links a{padding:.5rem .75rem;border-radius:999px;color:var(--ink-2);font-size:.93rem;font-weight:500;text-decoration:none;transition:background-color .15s,color .15s}
+.nav-links a:hover{background:var(--tile);color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:.5rem;min-width:0;max-width:100%;height:2.25rem;padding:0 .8rem;border-radius:999px;border:1px solid var(--line-2);background:var(--paper);font-size:.8rem;font-weight:700;color:var(--ink-2);cursor:pointer;white-space:nowrap;transition:background-color .15s}
+.pill:hover{background:var(--tile)}
+.pill .dot{width:.5rem;height:.5rem;border-radius:50%;background:var(--muted);flex:none}
+.pill-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pill-short{display:none}
+.pill.is-preview{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}.pill.is-preview .dot{background:var(--warn)}
+.pill.is-online{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}.pill.is-online .dot{background:var(--ok)}
+.pill.is-offline{background:var(--err-bg);border-color:var(--err-line);color:var(--err)}.pill.is-offline .dot{background:var(--err)}
+@media (max-width:639px){.pill-long{display:none}.pill-short{display:inline}}
+@media (min-width:900px){.nav-links{display:flex}}
+
+/* ---------- hero + tool ---------- */
+.hero{position:relative;padding:clamp(2.5rem,7vw,5rem) 0 0;background-image:radial-gradient(circle at 1px 1px,rgba(18,18,20,.11) 1px,transparent 1.6px);background-size:22px 22px}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;font:700 .78rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.eyebrow::before{content:"";width:1.6rem;height:3px;border-radius:2px;background:var(--ink)}
+.hero-head{text-align:center;max-width:60rem;margin-inline:auto;padding-inline:.25rem;background:radial-gradient(closest-side,var(--bg) 72%,rgba(246,246,241,0));border-radius:24px}
+.hero h1{margin:1rem auto .25rem;font-size:clamp(2.5rem,8.4vw,5.25rem);line-height:1;letter-spacing:-.04em;font-weight:800;text-wrap:balance}
+.mark{background:linear-gradient(180deg,transparent 60%,var(--lime) 60%,var(--lime) 93%,transparent 93%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding-inline:.04em}
+.lede{margin:1.25rem auto 0;max-width:43rem;font-size:clamp(1rem,1.5vw,1.1875rem);line-height:1.6;color:var(--ink-2);text-wrap:pretty}
+.hero-points{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem .5rem;margin:1.1rem 0 0;list-style:none;padding:0}
+.hero-points li{display:inline-flex;align-items:center;gap:.35rem;font-size:.85rem;font-weight:600;color:var(--ink-2);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:.32rem .75rem}
+.hero-points .icon{color:var(--ok)}
+.tool-area{max-width:920px;margin-top:clamp(1.5rem,4vw,2.5rem)}
+.tool{background:var(--paper);border:1px solid var(--line-2);border-radius:24px;box-shadow:var(--shadow);overflow:hidden;transition:border-color .15s}
+.tool:focus-within{border-color:var(--ink)}
+.tool-input{display:block;width:100%;border:0;padding:1.15rem 1.25rem .35rem;font:500 1.0625rem/1.5 var(--font);color:var(--ink);background:transparent;resize:none;outline:none;min-height:3.4em;max-height:11em;overflow:auto}
+.tool-input::placeholder{color:#9A9AA3;font-weight:450}
+.tool-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;padding:.6rem .75rem .8rem 1rem}
+.live{display:flex;flex-wrap:wrap;gap:.4rem;flex:1 1 260px;min-width:0}
+.live-chip{display:inline-flex;align-items:center;gap:.45rem;height:2rem;padding:0 .6rem 0 .25rem;border-radius:999px;background:var(--tile);font-size:.82rem;font-weight:700;max-width:100%}
+.live-chip>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-time{font:700 .75rem/1 var(--mono);color:var(--ok);white-space:nowrap}
+.live-more{display:inline-flex;align-items:center;height:2rem;padding:0 .6rem;font-size:.82rem;font-weight:700;color:var(--muted)}
+.tool-actions{display:flex;gap:.5rem;margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;height:2.75rem;padding:0 1.25rem;border-radius:999px;border:1px solid transparent;font-weight:700;font-size:.95rem;line-height:1;background:var(--tile);cursor:pointer;white-space:nowrap;transition:transform .12s,background-color .15s,box-shadow .15s}
+.btn:hover{background:var(--tile-2)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-primary:hover{background:#000;box-shadow:0 8px 20px -8px rgba(18,18,20,.6)}
+.btn-ghost{background:transparent;border-color:var(--line-2)}
+.btn-ghost:hover{background:var(--tile)}
+.btn-sm{height:2.25rem;padding:0 .9rem;font-size:.85rem}
+.btn[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+.btn-primary:focus-visible{outline-color:var(--ink);box-shadow:0 0 0 5px var(--lime)}
+
+/* ---------- results ---------- */
+.results{margin-top:1.25rem}
+.results-head{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;margin-bottom:.75rem;min-height:2.25rem}
+.results-title{font-size:1rem;font-weight:800}
+.results-meta{font:600 .8rem/1.3 var(--mono);color:var(--muted)}
+#save-all{margin-left:auto}
+.notice{display:flex;align-items:flex-start;gap:.7rem;padding:.75rem .9rem;border-radius:14px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn);font-size:.9rem;line-height:1.45;margin-bottom:.9rem}
+.notice .icon{margin-top:.2em}
+.notice .link-btn{margin-left:.3rem;padding:.35rem 0}
+.notice-x{margin-left:auto;flex:none;width:2rem;height:2rem;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center}
+.notice-x:hover{background:rgba(0,0,0,.06)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:1rem}
+.card{background:var(--paper);border:1px solid var(--line-2);border-radius:var(--radius);padding:1rem;display:flex;flex-direction:column;gap:.75rem;animation:rise .22s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card-head{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.card-who{flex:1 1 7.5rem;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.card-who strong{font-size:.97rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-who small{font:500 .76rem/1.3 var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-chips{display:inline-flex;gap:.3rem;margin-left:auto;flex:none}
+.chip{display:inline-flex;align-items:center;height:1.65rem;padding:0 .6rem;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--ink);color:#fff;white-space:nowrap;flex:none}
+.chip-time{background:var(--lime);color:var(--lime-ink);font-family:var(--mono);letter-spacing:-.01em}
+.badge{width:2.15rem;height:2.15rem;border-radius:9px;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center;flex:none;color:var(--c)}
+.badge .icon{width:1.2rem;height:1.2rem}
+.badge-mono{background:var(--c);color:#fff;border-color:transparent;font:800 .8rem/1 var(--font);letter-spacing:-.03em}
+.badge-sm{width:1.5rem;height:1.5rem;border-radius:6px}
+.badge-sm .icon{width:.85rem;height:.85rem}
+.badge-sm.badge-mono{font-size:.75rem}
+.thumb{position:relative;flex:none;aspect-ratio:16/9;border-radius:var(--radius-sm);overflow:hidden;background:var(--tile);isolation:isolate}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb-ph{display:grid;place-items:center;background:repeating-linear-gradient(135deg,rgba(18,18,20,.05) 0 10px,transparent 10px 20px),var(--tile)}
+.thumb-ph .badge{width:3rem;height:3rem;border-radius:12px;box-shadow:0 6px 18px -8px rgba(18,18,20,.4)}
+.thumb-ph .badge .icon{width:1.6rem;height:1.6rem}
+.thumb-ph.badge-mono{font-size:1.1rem}
+.thumb-play{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.35));pointer-events:none}
+.thumb-play span{width:2.8rem;height:2.8rem;border-radius:50%;background:rgba(18,18,20,.82);color:var(--lime);display:grid;place-items:center}
+.card-title{flex:none;font-size:1.02rem;font-weight:750;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.card-sub{flex:none;font-size:.84rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.link-row{display:flex;align-items:center;gap:.3rem;min-width:0;background:var(--tile);border-radius:9px;padding:.2rem .25rem .2rem .7rem;font:500 .76rem/1.3 var(--mono);color:var(--ink-2)}
+.link-row code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{width:2rem;height:2rem;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:var(--ink-2);cursor:pointer;flex:none;transition:background-color .15s}
+.icon-btn:hover{background:var(--tile-2)}
+.card-label{font:700 .75rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:.1rem}
+.formats{display:flex;flex-direction:column;gap:.4rem}
+.fmt{position:relative;display:flex;align-items:center;gap:.7rem;width:100%;min-height:3.1rem;padding:.4rem .7rem .4rem .45rem;border-radius:12px;border:1px solid var(--line);background:#FAFAF6;text-align:left;cursor:pointer;overflow:hidden;transition:border-color .15s,background-color .15s}
+.fmt:hover{border-color:var(--ink);background:#fff}
+.fmt>*{position:relative;z-index:1}
+.fmt-bar{position:absolute;inset:0 auto 0 0;width:0;z-index:0;background:var(--lime);opacity:.6;transition:width .12s linear}
+.fmt-ext{flex:none;width:2.7rem;height:2.1rem;border-radius:7px;display:grid;place-items:center;font:800 .75rem/1 var(--mono);letter-spacing:.02em;color:#fff;background:var(--ext,#52525B)}
+.fmt-main{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.fmt-label{font-weight:650;font-size:.93rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmt-meta{font:600 .75rem/1.3 var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmt-side{flex:none;color:var(--muted);display:grid;place-items:center}
+.fmt-primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.fmt-primary:hover{background:#000;border-color:#000}
+.fmt-primary .fmt-meta{color:#CFCFD6}
+.fmt-primary .fmt-ext{background:rgba(255,255,255,.18)}
+.fmt-primary .fmt-bar{opacity:1}
+.fmt.is-done{border-color:var(--ok-line)}
+.fmt.is-done .fmt-side{color:var(--ok)}
+.fmt[disabled]{cursor:progress}
+.fmt[aria-busy="true"]:not(.fmt-primary){border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.fchip{display:inline-flex;align-items:center;gap:.4rem;height:1.9rem;padding:0 .65rem 0 .25rem;border-radius:999px;background:var(--tile);font-size:.8rem;font-weight:650}
+.fchip-ext{font:800 .75rem/1 var(--mono);color:#fff;background:var(--ext,#52525B);border-radius:5px;padding:.2rem .35rem}
+.skel{height:3.1rem;border-radius:12px;background:linear-gradient(90deg,var(--tile) 0%,#F7F7F2 50%,var(--tile) 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+.card-note{font-size:.82rem;line-height:1.5;color:var(--muted)}
+.card-note.is-warn{color:var(--warn)}
+.card-note.is-err{color:var(--err)}
+.card-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:auto}
+.link-btn{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:750;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.link-btn:hover{color:var(--ink)}
+.recent{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin-top:.9rem;font-size:.8rem;color:var(--muted)}
+.recent-chip{display:inline-flex;align-items:center;gap:.4rem;height:2.1rem;padding:0 .7rem 0 .2rem;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:.8rem;font-weight:650;cursor:pointer;max-width:14rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-chip:hover{border-color:var(--ink)}
+.empty{border:1.5px dashed var(--line-2);border-radius:var(--radius);padding:1.75rem 1rem 1.5rem;text-align:center}
+.empty-title{font-weight:750}
+.empty-text{font-size:.9rem;color:var(--muted);margin-top:.2rem}
+.samples{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:1rem}
+.sample{display:inline-flex;align-items:center;gap:.5rem;height:2.6rem;padding:0 .9rem 0 .3rem;border-radius:999px;border:1px solid var(--line-2);background:var(--paper);font-size:.88rem;font-weight:650;cursor:pointer;transition:border-color .15s,transform .12s}
+.sample:hover{border-color:var(--ink)}
+.sample:active{transform:scale(.97)}
+.sample em{font:600 .75rem/1 var(--mono);font-style:normal;color:var(--ok);background:var(--ok-bg);border-radius:999px;padding:.2rem .45rem}
+
+/* ---------- sections ---------- */
+.section{padding-top:clamp(3rem,7vw,5.5rem)}
+.sec-head{max-width:44rem;margin-bottom:1.5rem}
+.sec-head h2{font-size:clamp(1.6rem,3.6vw,2.4rem);line-height:1.12;letter-spacing:-.025em;font-weight:800;margin-top:.6rem;text-wrap:balance}
+.sec-lede{margin-top:.75rem;color:var(--ink-2);font-size:1.02rem;text-wrap:pretty}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.15rem;min-width:0}
+.stat b{display:block;font-size:clamp(1.7rem,4vw,2.3rem);line-height:1.05;letter-spacing:-.03em;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:.9rem;color:var(--ink-2);margin-top:.35rem;line-height:1.35}
+.stat small{display:block;font:600 .75rem/1.35 var(--mono);color:var(--muted);margin-top:.5rem;overflow-wrap:anywhere}
+@media (min-width:780px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.steps{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));margin:0;padding:0;list-style:none}
+.step{background:var(--paper);border:1px solid var(--line-2);border-radius:var(--radius);padding:1.25rem 1.3rem 1.4rem}
+.step-num{font:800 2.6rem/1 var(--mono);letter-spacing:-.04em;color:var(--line-2)}
+/* outlined digits where the browser can draw a text stroke; a plain pale number otherwise */
+@supports (-webkit-text-stroke:1px #000){.step-num{color:transparent;-webkit-text-stroke:1.5px var(--ink)}}
+.step h3{font-size:1.1rem;font-weight:750;margin:.7rem 0 .35rem}
+.step p{font-size:.94rem;color:var(--ink-2)}
+.step code{font:600 .82em var(--mono);background:var(--tile);border-radius:5px;padding:.1rem .3em}
+.bento{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.tile{background:var(--paper);border:1px solid var(--line-2);border-radius:var(--radius);padding:1.25rem 1.3rem 1.4rem}
+.tile h3{font-size:1.08rem;font-weight:750;margin-bottom:.4rem}
+.tile p{font-size:.94rem;color:var(--ink-2)}
+.tile-dark{grid-column:1/-1;background:var(--ink);border-color:var(--ink);color:#fff;display:grid;gap:1rem}
+@media (min-width:820px){.tile-dark{grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:2rem}}
+.tile-dark h3{font-size:clamp(1.35rem,3vw,1.8rem);letter-spacing:-.02em;margin:0}
+.tile-dark p{color:#D6D6DC;font-size:1rem}
+.rules{display:grid;gap:.45rem;margin:0;padding:0;list-style:none;font:600 .8rem/1.4 var(--mono)}
+.rules li{display:flex;align-items:center;gap:.6rem;background:rgba(255,255,255,.07);border-radius:9px;padding:.5rem .75rem;overflow-wrap:anywhere}
+.rules li b{color:var(--lime);font-weight:800;white-space:nowrap}
+.plat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.6rem,minmax(0,1fr)));gap:.55rem}
+.plat{display:flex;align-items:center;gap:.6rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:12px;background:var(--paper);min-width:0}
+.plat b{display:block;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plat small{display:block;font:500 .75rem/1.3 var(--font);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.table-wrap{overflow-x:auto;border:1px solid var(--line-2);border-radius:var(--radius);background:var(--paper)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:34rem}
+th,td{text-align:left;vertical-align:top;padding:.85rem 1rem;border-top:1px solid var(--line)}
+thead th{border-top:0;font:700 .75rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--tile)}
+td:first-child{font-weight:650;white-space:nowrap}
+td:last-child{color:var(--ok);font-weight:650}
+.faq{max-width:50rem}
+.faq-grid{display:grid;grid-template-areas:"head" "list" "help"}
+.faq-grid>.sec-head{grid-area:head}
+.faq-grid>.faq{grid-area:list}
+.faq-grid>.faq-help{grid-area:help}
+.faq-help{margin-top:1.5rem;padding:1.1rem 1.25rem 1.25rem;background:var(--tile);border-radius:var(--radius)}
+.faq-help h3{font-size:1rem;font-weight:750}
+.faq-help dl{margin:.7rem 0 0;display:grid;gap:.75rem}
+.faq-help dt{font-weight:700;font-size:.93rem}
+.faq-help dd{margin:.1rem 0 0;font-size:.9rem;line-height:1.45;color:var(--ink-2)}
+.faq-help .link-btn{display:inline-block;padding:.35rem 0;margin:-.35rem 0}
+@media (min-width:960px){.faq-grid{grid-template-columns:minmax(0,4fr) minmax(0,7fr);grid-template-areas:"head list" "help list";column-gap:3rem;align-items:start}.faq-grid>.sec-head{margin-bottom:0}.faq-grid>.faq{max-width:none}}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0;font-weight:650;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--tile);display:grid;place-items:center;font:700 1.1rem/1 var(--mono);transition:transform .2s}
+.faq details[open] summary::after{content:"−"}
+.faq .faq-body{padding:0 0 1.1rem;color:var(--ink-2);max-width:44rem}
+.faq code{font:600 .85em var(--mono);background:var(--tile);border-radius:5px;padding:.1rem .3em}
+.dev{display:grid;gap:1.25rem}
+@media (min-width:960px){.dev{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;gap:2rem}}
+.dev-list{margin:.9rem 0 0;padding-left:1.1rem;color:var(--ink-2);font-size:.95rem}
+.dev-list li{margin-bottom:.4rem}
+.dev-list code,.dev p code{font:600 .85em var(--mono);background:var(--tile);border-radius:5px;padding:.1rem .3em}
+pre{margin:0;background:#141416;color:#E8E8E2;padding:1rem 1.1rem;border-radius:14px;overflow:auto;font:.78rem/1.55 var(--mono);tab-size:2;border:1px solid #26262A}
+code{font-family:inherit}
+pre b{color:var(--lime);font-weight:700}
+pre i{color:#8E8E98;font-style:normal}
+.scroll-x{position:relative;min-width:0}
+.scroll-x.can-scroll::after{content:"";position:absolute;top:1px;right:1px;bottom:1rem;width:2.75rem;border-radius:0 13px 13px 0;background:linear-gradient(90deg,transparent,var(--fade,var(--paper)) 85%);pointer-events:none}
+.site-footer{margin-top:clamp(3rem,7vw,5.5rem);border-top:1px solid var(--line);padding:2rem 0 3rem;font-size:.86rem;color:var(--muted)}
+.foot-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:center}
+.foot-row .brand{font-size:1rem}
+.foot-note{margin-top:1rem;max-width:46rem}
+
+/* ---------- dialog + toasts ---------- */
+dialog{border:0;border-radius:20px;padding:0;width:min(100% - 2rem,31rem);background:var(--paper);color:var(--ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(18,18,20,.5)}
+.dialog-body{padding:1.5rem}
+.dialog-body h2{font-size:1.3rem;font-weight:800;letter-spacing:-.02em}
+.dialog-body>p{color:var(--ink-2);font-size:.92rem;margin-top:.3rem}
+.field{display:block;margin-top:1.1rem}
+.field span{display:block;font-weight:650;font-size:.93rem}
+.field input{width:100%;height:2.75rem;margin-top:.4rem;border:1px solid var(--line-2);border-radius:10px;padding:0 .8rem;font:500 .92rem var(--mono);background:#FAFAF6}
+.field input:focus{outline:3px solid var(--ink);outline-offset:2px}
+.field small{display:block;margin-top:.4rem;font-size:.8rem;color:var(--muted)}
+.check{display:flex;align-items:flex-start;gap:.6rem;margin-top:1.1rem;font-size:.92rem;cursor:pointer}
+.check input{width:1.1rem;height:1.1rem;margin-top:.2rem;accent-color:var(--ink);flex:none}
+.field-error{margin-top:.6rem;font-size:.86rem;color:var(--err);font-weight:600}
+.dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem;margin-top:1.4rem;padding-top:1.1rem;border-top:1px solid var(--line)}
+.dialog-actions #clear-recent{margin-right:auto}
+.toasts{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);width:min(100% - 2rem,32rem);display:flex;flex-direction:column;gap:.5rem;z-index:60;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:flex-start;gap:.6rem;padding:.75rem .5rem .75rem .9rem;border-radius:12px;background:var(--ink);color:#fff;font-size:.9rem;line-height:1.45;box-shadow:0 16px 40px -16px rgba(0,0,0,.6);animation:rise .2s ease-out both}
+.toast>.icon{margin-top:.22em;color:var(--lime)}
+.toast.is-error>.icon{color:#FF8A80}
+.toast-body{flex:1;min-width:0;overflow-wrap:anywhere}
+.toast-action{margin-top:.45rem;height:1.9rem;padding:0 .8rem;border:0;border-radius:999px;background:var(--lime);color:var(--lime-ink);font-weight:800;font-size:.8rem;cursor:pointer}
+.toast-x{flex:none;width:1.9rem;height:1.9rem;border:0;border-radius:7px;background:transparent;color:#B9B9C2;cursor:pointer;display:grid;place-items:center}
+.toast-x:hover{background:rgba(255,255,255,.12);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+/* the page behind the settings dialog must not scroll */
+html:has(dialog[open]){overflow:hidden}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#link-input">Skip to the link box</a>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span>FlashGrab</a>
+    <nav class="nav-links" aria-label="Page sections">
+      <a href="#how">How it works</a>
+      <a href="#speed">Why it's fast</a>
+      <a href="#platforms">Platforms</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#developers">Developers</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <button class="pill" id="engine-pill" type="button" title="Open settings"><span class="dot"></span><span class="pill-label">Preview mode</span></button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-head">
+      <p class="eyebrow">Universal link downloader</p>
+      <h1>Paste <span class="mark">any link</span>. Get the file.</h1>
+      <p class="lede">Reels, stories, posts, videos, songs and direct files from WhatsApp, Instagram, YouTube, TikTok, Facebook, X and <span id="n-others">36</span> more sites. The link is recognised on your device in under a millisecond and the file streams straight to you. Nothing is stored on a server.</p>
+      <ul class="hero-points">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>No sign-up</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>No uploads</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>No file storage</li>
+      </ul>
+    </div>
+
+    <div class="wrap tool-area">
+      <form class="tool" id="tool" autocomplete="off" spellcheck="false" novalidate>
+        <label class="sr-only" for="link-input">Link to download</label>
+        <textarea class="tool-input" id="link-input" rows="1" placeholder="Paste a link, or drop several, one per line" autocapitalize="off" autocorrect="off" enterkeyhint="go"></textarea>
+        <div class="tool-bar">
+          <div class="live" id="live" aria-hidden="true"></div>
+          <div class="tool-actions">
+            <button class="btn btn-ghost" id="paste-btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-paste"/></svg>Paste</button>
+            <button class="btn btn-primary" id="go-btn" type="submit">Fetch<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+        </div>
+      </form>
+      <div class="recent" id="recent" hidden></div>
+      <p class="sr-only" id="a11y-status" aria-live="polite"></p>
+
+      <section class="results" aria-label="Detected links">
+        <div class="results-head" id="results-head" hidden>
+          <h2 class="results-title" id="results-title">Detected links</h2>
+          <span class="results-meta" id="results-meta"></span>
+          <button class="btn btn-sm btn-primary" id="save-all" type="button" hidden>Save all</button>
+        </div>
+        <div class="notice" id="preview-notice" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+          <span><strong>Preview mode.</strong> No engine answered yet, so only direct file links download for real; for platform links the page shows the detected media and the formats an engine will return. Start the engine and this page connects on its own — on Windows double-click <code>start-windows.bat</code>, on Mac or Linux run <code>bash start-mac-linux.sh</code>.<span id="preview-https-hint" hidden> This page is open in a website's preview pane, and browsers stop website pages from reaching the programs on your computer. Save the files and open <code>flashgrab.html</code> from your own device — there the engine connects by itself.</span><button class="link-btn" id="notice-connect" type="button">Check now</button></span>
+          <button class="notice-x" id="notice-close" type="button" aria-label="Dismiss"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="cards" id="cards" role="list"></div>
+        <div class="empty" id="empty">
+          <p class="empty-title">Your downloads appear here</p>
+          <p class="empty-text">Paste a link above, press Ctrl+V anywhere on the page, or try one of these:</p>
+          <div class="samples" id="samples"></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="section" aria-label="Live numbers">
+    <div class="wrap stats">
+      <div class="stat"><b id="stat-detect">&lt; 1 ms</b><span>to recognise a link, measured on your device</span><small id="stat-detect-sub">Paste a link to measure it</small></div>
+      <div class="stat"><b>0</b><span>files stored on our servers</span><small>Files stream to your device only</small></div>
+      <div class="stat"><b id="stat-parallel">10</b><span>links fetched at the same time</span><small>Every link resolves in parallel</small></div>
+      <div class="stat"><b id="stat-platforms">42</b><span>platforms recognised instantly</span><small>Plus any direct file link</small></div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">How it works</p>
+        <h2>Three steps, no waiting around</h2>
+        <p class="sec-lede">Most of the work happens in your browser before any server is involved, which is why the result shows up while a normal tool would still be showing a spinner.</p>
+      </header>
+      <ol class="steps">
+        <li class="step"><span class="step-num">01</span><h3>Paste</h3><p>Drop in a link from any app. The <code>https://</code> prefix is optional, tracking parameters are stripped, and if the text contains several links they are all picked up, up to ten at a time.</p></li>
+        <li class="step"><span class="step-num">02</span><h3>Detect</h3><p>The detector never opens the page. It reads the web address itself, so the platform, the kind of content and the clean link are known while the paste is still landing, in well under a millisecond.</p></li>
+        <li class="step"><span class="step-num">03</span><h3>Save</h3><p>Pick a format. The bytes travel from the source to your device through a live progress bar, and no copy of the file is kept anywhere else. Platform links need the small engine that came with this page: double-click <code>start-windows.bat</code> (Windows) or run <code>bash start-mac-linux.sh</code> once, and the page finds it by itself.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="speed">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">Why it's fast</p>
+        <h2>Speed is the feature, not a side effect</h2>
+      </header>
+      <div class="bento">
+        <div class="tile tile-dark">
+          <div><h3>It reads the address, not the page</h3></div>
+          <p>Other converters open the video page and make you wait while it loads. FlashGrab answers straight from the web address: the pattern decides what the link is. The first result is a local lookup, which is why each card carries a time measured in fractions of a millisecond.</p>
+          <ul class="rules" aria-label="Examples of address patterns">
+            <li><b>/reel/</b>an Instagram reel</li>
+            <li><b>/stories/</b>an Instagram story</li>
+            <li><b>/watch?v=</b>a YouTube video</li>
+            <li><b>.mp3</b>a direct audio file</li>
+          </ul>
+        </div>
+        <div class="tile"><h3>Nothing to upload</h3><p>Recognition runs in your browser, so there is no round trip before the first result. The only time a server is involved is the final fetch, and the engine streams the file instead of writing it to disk.</p></div>
+        <div class="tile"><h3>Ten links at once</h3><p>Paste a whole list. Every link is recognised as soon as it arrives and resolved in parallel, so a batch of ten finishes in about the time of a single one.</p></div>
+        <div class="tile"><h3>One file, no dependencies</h3><p>The app is a single page with no framework, web font or tracker to download. It paints on first load and starts working before a spinner would even appear.</p></div>
+        <div class="tile"><h3>Details come second, never in the way</h3><p>A card appears with everything the address already tells us. The title and thumbnail are requested afterwards from the platform and fade in when ready, so a slow network delays nothing you can act on.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="platforms">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">Platforms</p>
+        <h2>Recognised the moment you paste</h2>
+        <p class="sec-lede">The detector knows what each address means, from the content type to the item ID. Saving the media behind a platform link is the job of the download engine you connect; any other site is passed to the engine as a plain web page.</p>
+      </header>
+      <div class="plat-grid" id="plat-grid"></div>
+    </div>
+  </section>
+
+  <section class="section" id="privacy">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">Privacy</p>
+        <h2>Where your data goes</h2>
+      </header>
+      <div class="scroll-x">
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">What happens to each piece of data when you paste a link</caption>
+          <thead><tr><th scope="col">What</th><th scope="col">Where it goes</th><th scope="col">Kept anywhere?</th></tr></thead>
+          <tbody>
+            <tr><td>The link you paste</td><td>Your browser's memory. The list of recent links stays on this device.</td><td>Not on a server</td></tr>
+            <tr><td>Title and thumbnail</td><td>While preview details are switched on, your browser asks the platform's public preview endpoint (YouTube, Vimeo) or the public service noembed.com (SoundCloud, Dailymotion).</td><td>No</td></tr>
+            <tr><td>The file</td><td>It streams from the source, or from your own engine, to your device.</td><td>Never on a FlashGrab server</td></tr>
+            <tr><td>With an engine connected</td><td>The engine receives the cleaned link so it can resolve it. What it logs is set by whoever runs it.</td><td>Up to the engine</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="developers">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">Developers</p>
+        <h2>Connect a download engine</h2>
+        <p class="sec-lede">Browsers cannot request the media behind an Instagram, TikTok or YouTube page directly, so those links need a small service that resolves the link and streams the file. The page calls it the <em>engine</em>. One is ready to run: on Windows double-click <code>start-windows.bat</code>, on Mac or Linux run <code>bash start-mac-linux.sh</code> — either starts <code>flashgrab-engine.py</code> and this page finds it by itself.</p>
+      </header>
+      <div class="dev">
+        <div>
+          <p>The engine answers with a title and a list of formats. Each format carries a URL that the browser then downloads with a progress bar. To keep the "nothing is stored" promise, the engine should pass bytes from the source to the browser and never write them to disk.</p>
+          <ul class="dev-list">
+            <li>Answer <code>GET /health</code> with <code>200</code> so the page can show the connection status.</li>
+            <li>Allow cross-origin requests from the site's origin, including <code>OPTIONS</code> preflights.</li>
+            <li>Stream every format URL and support <code>Range</code> requests, with <code>Content-Length</code> when the size is known.</li>
+            <li>Report problems with a 4xx status and one of these codes: <code>unsupported</code>, <code>private</code>, <code>expired</code>, <code>unavailable</code>, <code>rate_limited</code>.</li>
+          </ul>
+        </div>
+<div class="scroll-x" style="--fade:#141416">
+<pre tabindex="0" aria-label="Example request and response; scrolls sideways on a narrow screen"><code><i>// POST /resolve</i>
+{ "url": "https://www.instagram.com/reel/C4fAbCdEfGh/" }
+
+<i>// 200 OK</i>
+{
+  "platform": "instagram",
+  "type": "video",
+  "title": "Sunset run along the marina",
+  "author": "@maya.clips",
+  "thumbnail": "https://cdn.example.com/cover.jpg",
+  "duration": 14.3,
+  "formats": [
+    { "id": "mp4-1080", "label": "MP4 · 1080p",
+      "kind": "video", "ext": "mp4", "quality": "1080p",
+      "filesize": 9123840, "url": "/download/9f2c" },
+    { "id": "mp3", "label": "MP3 · audio only",
+      "kind": "audio", "ext": "mp3", "url": "/download/9f2c?fmt=mp3" }
+  ]
+}
+
+<i>// 422 Unprocessable Entity</i>
+{ "error": "private", "message": "This story is only visible to followers." }</code></pre>
+</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap">
+     <div class="faq-grid">
+        <header class="sec-head">
+          <p class="eyebrow">FAQ</p>
+          <h2>Questions, answered</h2>
+          <p class="sec-lede">The short answers to what most people ask before a first save.</p>
+        </header>
+       <div class="faq">
+        <details>
+          <summary>Which links can I paste?</summary>
+          <div class="faq-body"><p>Almost anything that points at media: videos, reels, Shorts, stories, photo posts, songs, GIFs and direct files. The address is enough, so links copied from a share sheet work just as well as links from the address bar. Links that lead to a private profile or a login wall can be recognised but not fetched.</p></div>
+        </details>
+        <details>
+          <summary>Why does a platform link show formats but no save button?</summary>
+          <div class="faq-body"><p>This page is running in preview mode, which means no download engine is connected. It detects the platform, the content type and the clean link instantly, and lists the formats an engine will return, but the file itself can only be fetched by an engine. Links to direct files such as <code>.mp4</code>, <code>.mp3</code> or <code>.jpg</code> already download for real, and the Developers section above describes how to connect an engine.</p></div>
+        </details>
+        <details>
+          <summary>Can it save a WhatsApp status?</summary>
+          <div class="faq-body"><p>Not from a link. A status is shown only inside WhatsApp, to the contacts of the person who posted it, and it has no public web address for a web tool to fetch. Links that do work are public WhatsApp channel posts and shared media links. Saving a status from your own phone is a different job: the video is already in the app's storage, so a status saver reads it on the device rather than downloading it.</p></div>
+        </details>
+        <details>
+          <summary>What about Instagram stories?</summary>
+          <div class="faq-body"><p>A story link is recognised immediately, but stories disappear after 24 hours and Instagram only shows them to people who are logged in. The link alone is therefore not enough to fetch the file: the engine needs your own logged-in Instagram session, and the story must still be live. Public reels and posts need no login.</p></div>
+        </details>
+        <details>
+          <summary>Can I save just the audio?</summary>
+          <div class="faq-body"><p>Yes. Every video platform also lists an audio-only format, and links to audio files or audio platforms such as SoundCloud, Mixcloud and Bandcamp resolve to audio formats. The exact formats and quality depend on what the source offers.</p></div>
+        </details>
+        <details>
+          <summary>How fast is it, really?</summary>
+          <div class="faq-body"><p>Recognising a link takes well under a millisecond because it is a local read of the web address, and the time shown on each card is measured on your own device. The download itself is limited by your connection and by the source site, which no downloader can change.</p></div>
+        </details>
+        <details>
+          <summary>Where does the file go?</summary>
+          <div class="faq-body"><p>Straight to your browser's downloads folder, like any other download. The file is never written to a FlashGrab server. The list of recent links is kept in your browser on this device until you clear it in the settings.</p></div>
+        </details>
+        <details>
+          <summary>Is it allowed?</summary>
+          <div class="faq-body"><p>Save only what you own or have permission to keep: your own uploads, content released under a licence that allows it, or media the creator offers for download. Platform rules often restrict downloading, and copyright applies to everything you save. FlashGrab does not bypass copy protection, paywalls or login walls.</p></div>
+        </details>
+       </div>
+       <aside class="faq-help" aria-labelledby="faq-help-title">
+         <h3 id="faq-help-title">If a link does not save</h3>
+         <dl>
+            <div id="faq-help-engine"><dt>No save button on a platform link</dt><dd>No download engine is connected yet. Start it once — <code>start-windows.bat</code> on Windows, <code>bash start-mac-linux.sh</code> elsewhere — and this page finds it by itself. <button class="link-btn" id="faq-connect" type="button">Check now</button></dd></div>
+           <div><dt>A private or login-only post</dt><dd>The engine can only fetch what a logged-in session on that platform is allowed to see.</dd></div>
+           <div><dt>A WhatsApp status</dt><dd>It has no link to paste. A status saver on the phone reads it from the app instead.</dd></div>
+         </dl>
+       </aside>
+     </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-row">
+      <a class="brand" href="#top"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></span>FlashGrab</a>
+      <span>Any link. Any platform. Straight to you.</span>
+    </div>
+    <p class="foot-note">Download only content you own or have permission to save. Platform names and marks belong to their owners and are used only to show which sites are recognised.</p>
+  </div>
+</footer>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form class="dialog-body" id="settings-form" novalidate>
+    <h2 id="settings-title">Settings</h2>
+    <p>Everything here is stored in your browser only.</p>
+    <label class="field">
+      <span>Download engine</span>
+      <input id="engine-url" type="url" placeholder="https://engine.example.com" autocomplete="off" spellcheck="false" inputmode="url">
+      <small>Leave empty to look for the FlashGrab engine on this computer automatically (127.0.0.1:8765), or enter the base URL of a service that speaks the resolve contract.</small>
+    </label>
+    <p class="field-error" id="engine-error" hidden>Enter a web address that starts with http:// or https://.</p>
+    <label class="check">
+      <input type="checkbox" id="details-toggle">
+      <span>Show titles and thumbnails by asking the platform for public preview data</span>
+    </label>
+    <div class="dialog-actions">
+      <button class="btn btn-sm btn-ghost" id="clear-recent" type="button">Clear recent links</button>
+      <button class="btn btn-sm btn-ghost" id="settings-cancel" type="button">Cancel</button>
+      <button class="btn btn-sm btn-primary" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H10L9 22l9-12h-6z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></symbol>
+<symbol id="i-web" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7zM14 3v5h5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5.5-5.5L12 15l5.5-5.5M5 20h14"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5M19 5l-8.5 8.5M11 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V13"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-paste" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H7a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19L12 4zm0 6v4.5m0 3v.01"/></symbol>
+<!-- Brand marks from Simple Icons (https://simpleicons.org), CC0 1.0. Generated by scripts/gen_sprite.py; do not edit by hand. -->
+<symbol id="i-youtube" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol>
+<symbol id="i-instagram" viewBox="0 0 24 24"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol>
+<symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></symbol>
+<symbol id="i-tiktok" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol>
+<symbol id="i-facebook" viewBox="0 0 24 24"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></symbol>
+<symbol id="i-reddit" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z"/></symbol>
+<symbol id="i-pinterest" viewBox="0 0 24 24"><path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z"/></symbol>
+<symbol id="i-snapchat" viewBox="0 0 24 24"><path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.509.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"/></symbol>
+<symbol id="i-threads" viewBox="0 0 24 24"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/></symbol>
+<symbol id="i-bluesky" viewBox="0 0 24 24"><path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026"/></symbol>
+<symbol id="i-telegram" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></symbol>
+<symbol id="i-tumblr" viewBox="0 0 24 24"><path d="M14.563 24c-5.093 0-7.031-3.756-7.031-6.411V9.747H5.116V6.648c3.63-1.313 4.512-4.596 4.71-6.469C9.84.051 9.941 0 9.999 0h3.517v6.114h4.801v3.633h-4.82v7.47c.016 1.001.375 2.371 2.207 2.371h.09c.631-.02 1.486-.205 1.936-.419l1.156 3.425c-.436.636-2.4 1.374-4.156 1.404h-.178l.011.002z"/></symbol>
+<symbol id="i-kuaishou" viewBox="0 0 24 24"><path d="M18.315 12.264c2.33 0 4.218 1.88 4.218 4.2V19.8c0 2.32-1.888 4.2-4.218 4.2h-6.202a4.218 4.218 0 0 1-4.023-2.938l-3.676 1.833a2.04 2.04 0 0 1-2.731-.903 2.015 2.015 0 0 1-.216-.907v-5.94a2.03 2.03 0 0 1 2.035-2.024 2.044 2.044 0 0 1 .919.218l3.673 1.85a4.218 4.218 0 0 1 4.02-2.925zm-.062 2.162h-6.078c-1.153 0-2.09.921-2.108 2.065v3.247c0 1.148.925 2.081 2.073 2.1h6.113c1.153 0 2.09-.922 2.109-2.065v-3.247a2.104 2.104 0 0 0-2.074-2.1zM4.18 15.72a.554.554 0 0 0-.555.542v3.734a.556.556 0 0 0 .798.496l.01-.004 3.463-1.756V17.51l-3.467-1.73a.557.557 0 0 0-.249-.06zM9.28 0a5.667 5.667 0 0 1 4.98 2.965 4.921 4.921 0 0 1 3.36-1.317c2.714 0 4.913 2.177 4.913 4.863 0 2.686-2.2 4.863-4.912 4.863a4.921 4.921 0 0 1-3.996-2.034 5.651 5.651 0 0 1-4.345 2.034c-3.131 0-5.67-2.546-5.67-5.687C3.61 2.546 6.149 0 9.28 0Zm8.34 3.926c-1.441 0-2.61 1.157-2.61 2.585s1.169 2.585 2.61 2.585c1.443 0 2.612-1.157 2.612-2.585s-1.169-2.585-2.611-2.585zM9.28 2.287a3.395 3.395 0 0 0-3.39 3.4c0 1.877 1.518 3.4 3.39 3.4a3.395 3.395 0 0 0 3.39-3.4c0-1.878-1.518-3.4-3.39-3.4z"/></symbol>
+<symbol id="i-xiaohongshu" viewBox="0 0 24 24"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"/></symbol>
+<symbol id="i-weibo" viewBox="0 0 24 24"><path d="M10.098 20.323c-3.977.391-7.414-1.406-7.672-4.02-.259-2.609 2.759-5.047 6.74-5.441 3.979-.394 7.413 1.404 7.671 4.018.259 2.6-2.759 5.049-6.737 5.439l-.002.004zM9.05 17.219c-.384.616-1.208.884-1.829.602-.612-.279-.793-.991-.406-1.593.379-.595 1.176-.861 1.793-.601.622.263.82.972.442 1.592zm1.27-1.627c-.141.237-.449.353-.689.253-.236-.09-.313-.361-.177-.586.138-.227.436-.346.672-.24.239.09.315.36.18.601l.014-.028zm.176-2.719c-1.893-.493-4.033.45-4.857 2.118-.836 1.704-.026 3.591 1.886 4.21 1.983.64 4.318-.341 5.132-2.179.8-1.793-.201-3.642-2.161-4.149zm7.563-1.224c-.346-.105-.57-.18-.405-.615.375-.977.42-1.804 0-2.404-.781-1.112-2.915-1.053-5.364-.03 0 0-.766.331-.571-.271.376-1.217.315-2.224-.27-2.809-1.338-1.337-4.869.045-7.888 3.08C1.309 10.87 0 13.273 0 15.348c0 3.981 5.099 6.395 10.086 6.395 6.536 0 10.888-3.801 10.888-6.82 0-1.822-1.547-2.854-2.915-3.284v.01zm1.908-5.092c-.766-.856-1.908-1.187-2.96-.962-.436.09-.706.511-.616.932.09.42.511.691.932.602.511-.105 1.067.044 1.442.465.376.421.466.977.316 1.473-.136.406.089.856.51.992.405.119.857-.105.992-.512.33-1.021.12-2.178-.646-3.035l.03.045zm2.418-2.195c-1.576-1.757-3.905-2.419-6.054-1.968-.496.104-.812.587-.706 1.081.104.496.586.813 1.082.707 1.532-.331 3.185.15 4.296 1.383 1.112 1.246 1.429 2.943.947 4.416-.165.48.106 1.007.586 1.157.479.165.991-.104 1.157-.586.675-2.088.241-4.478-1.338-6.235l.03.045z"/></symbol>
+<symbol id="i-vk" viewBox="0 0 24 24"><path d="m9.489.004.729-.003h3.564l.73.003.914.01.433.007.418.011.403.014.388.016.374.021.36.025.345.03.333.033c1.74.196 2.933.616 3.833 1.516.9.9 1.32 2.092 1.516 3.833l.034.333.029.346.025.36.02.373.025.588.012.41.013.644.009.915.004.98-.001 3.313-.003.73-.01.914-.007.433-.011.418-.014.403-.016.388-.021.374-.025.36-.03.345-.033.333c-.196 1.74-.616 2.933-1.516 3.833-.9.9-2.092 1.32-3.833 1.516l-.333.034-.346.029-.36.025-.373.02-.588.025-.41.012-.644.013-.915.009-.98.004-3.313-.001-.73-.003-.914-.01-.433-.007-.418-.011-.403-.014-.388-.016-.374-.021-.36-.025-.345-.03-.333-.033c-1.74-.196-2.933-.616-3.833-1.516-.9-.9-1.32-2.092-1.516-3.833l-.034-.333-.029-.346-.025-.36-.02-.373-.025-.588-.012-.41-.013-.644-.009-.915-.004-.98.001-3.313.003-.73.01-.914.007-.433.011-.418.014-.403.016-.388.021-.374.025-.36.03-.345.033-.333c.196-1.74.616-2.933 1.516-3.833.9-.9 2.092-1.32 3.833-1.516l.333-.034.346-.029.36-.025.373-.02.588-.025.41-.012.644-.013.915-.009ZM6.79 7.3H4.05c.13 6.24 3.25 9.99 8.72 9.99h.31v-3.57c2.01.2 3.53 1.67 4.14 3.57h2.84c-.78-2.84-2.83-4.41-4.11-5.01 1.28-.74 3.08-2.54 3.51-4.98h-2.58c-.56 1.98-2.22 3.78-3.8 3.95V7.3H10.5v6.92c-1.6-.4-3.62-2.34-3.71-6.92Z"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M12 0a6.2 6.2 0 0 0-6.194 6.195 6.2 6.2 0 0 0 6.195 6.192 6.2 6.2 0 0 0 6.193-6.192A6.2 6.2 0 0 0 12.001 0zm0 3.63a2.567 2.567 0 0 1 2.565 2.565 2.568 2.568 0 0 1-2.564 2.564 2.568 2.568 0 0 1-2.565-2.564 2.567 2.567 0 0 1 2.565-2.564zM6.807 12.6a1.814 1.814 0 0 0-.91 3.35 11.611 11.611 0 0 0 3.597 1.49l-3.462 3.463a1.815 1.815 0 0 0 2.567 2.566L12 20.066l3.405 3.403a1.813 1.813 0 0 0 2.564 0c.71-.709.71-1.858 0-2.566l-3.462-3.462a11.593 11.593 0 0 0 3.596-1.49 1.814 1.814 0 1 0-1.932-3.073 7.867 7.867 0 0 1-8.34 0c-.318-.2-.674-.29-1.024-.278z"/></symbol>
+<symbol id="i-bilibili" viewBox="0 0 24 24"><path d="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Z"/></symbol>
+<symbol id="i-rumble" viewBox="0 0 24 24"><path d="M14.4528 13.5458c.8064-.6542.9297-1.8381.2756-2.6445a1.8802 1.8802 0 0 0-.2756-.2756 21.2127 21.2127 0 0 0-4.3121-2.776c-1.066-.51-2.256.2-2.4261 1.414a23.5226 23.5226 0 0 0-.14 5.5021c.116 1.23 1.292 1.964 2.372 1.492a19.6285 19.6285 0 0 0 4.5062-2.704v-.008zm6.9322-5.4002c2.0335 2.228 2.0396 5.637.014 7.8723A26.1487 26.1487 0 0 1 8.2946 23.846c-2.6848.6713-5.4168-.914-6.1662-3.5781-1.524-5.2002-1.3-11.0803.17-16.3045.772-2.744 3.3521-4.4661 6.0102-3.832 4.9242 1.174 9.5443 4.196 13.0764 8.0121v.002z"/></symbol>
+<symbol id="i-vimeo" viewBox="0 0 24 24"><path d="M23.9765 6.4168c-.105 2.338-1.739 5.5429-4.894 9.6088-3.2679 4.247-6.0258 6.3699-8.2898 6.3699-1.409 0-2.578-1.294-3.553-3.881l-1.9179-7.1138c-.719-2.584-1.488-3.878-2.312-3.878-.179 0-.806.378-1.8809 1.132l-1.129-1.457a315.06 315.06 0 003.501-3.1279c1.579-1.368 2.765-2.085 3.5539-2.159 1.867-.18 3.016 1.1 3.447 3.838.465 2.953.789 4.789.971 5.5069.5389 2.45 1.1309 3.674 1.7759 3.674.502 0 1.256-.796 2.265-2.385 1.004-1.589 1.54-2.797 1.612-3.628.144-1.371-.395-2.061-1.614-2.061-.574 0-1.167.121-1.777.391 1.186-3.8679 3.434-5.7568 6.7619-5.6368 2.4729.06 3.6279 1.664 3.4929 4.7969z"/></symbol>
+<symbol id="i-dailymotion" viewBox="0 0 24 24"><path d="M21.823 7.327a11.928 11.928 0 0 0-2.606-3.814 12.126 12.126 0 0 0-3.866-2.57A12.246 12.246 0 0 0 10.617 0H1.831a.602.602 0 0 0-.609.603v3.764c0 .162.064.312.179.426l4.164 4.123a.612.612 0 0 0 .439.177h4.56c.806 0 1.56.313 2.125.88.557.559.856 1.296.843 2.075-.029 1.571-1.343 2.849-2.931 2.849h-6.74a.613.613 0 0 0-.432.176.619.619 0 0 0-.178.427v3.764c0 .162.063.312.178.427l4.139 4.099a.647.647 0 0 0 .476.21h2.572a12.276 12.276 0 0 0 4.733-.945 12.145 12.145 0 0 0 3.866-2.571 11.959 11.959 0 0 0 2.607-3.813c.633-1.479.956-3.051.956-4.67 0-1.619-.321-3.19-.956-4.669l.001-.005ZM2.441 4.118V1.982l2.945 2.755.001 2.297-2.946-2.916Zm4.975 17.813-2.945-2.917v-2.137l2.945 2.755v2.299Zm-2.004-5.832h5.19c2.248 0 4.107-1.807 4.147-4.03a4.027 4.027 0 0 0-1.192-2.937 4.203 4.203 0 0 0-2.996-1.239H6.606V5.216h3.996c1.831 0 3.553.706 4.849 1.986a6.724 6.724 0 0 1-.152 9.736 6.875 6.875 0 0 1-4.697 1.84H8.275L5.412 16.1v-.001Zm15.289.1a10.753 10.753 0 0 1-2.345 3.431 10.91 10.91 0 0 1-3.48 2.314 11.018 11.018 0 0 1-4.26.847H8.633v-2.814h1.916c2.145 0 4.161-.802 5.675-2.254a7.88 7.88 0 0 0 2.451-5.728c0-2.177-.87-4.21-2.451-5.728-1.514-1.454-3.528-2.254-5.675-2.254h-4.16L3.383 1.202h7.234c1.479 0 2.911.285 4.259.847a10.957 10.957 0 0 1 3.48 2.313 10.769 10.769 0 0 1 2.345 3.432c.571 1.33.86 2.743.86 4.202 0 1.46-.289 2.873-.86 4.203Z"/></symbol>
+<symbol id="i-twitch" viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></symbol>
+<symbol id="i-loom" viewBox="0 0 24 24"><path d="M24 10.665h-7.018l6.078-3.509-1.335-2.312-6.078 3.509 3.508-6.077L16.843.94l-3.508 6.077V0h-2.67v7.018L7.156.94 4.844 2.275l3.509 6.077-6.078-3.508L.94 7.156l6.078 3.509H0v2.67h7.017L.94 16.844l1.335 2.313 6.077-3.508-3.509 6.077 2.312 1.335 3.509-6.078V24h2.67v-7.017l3.508 6.077 2.312-1.335-3.509-6.078 6.078 3.509 1.335-2.313-6.077-3.508h7.017v-2.67H24zm-12 4.966a3.645 3.645 0 1 1 0-7.29 3.645 3.645 0 0 1 0 7.29z"/></symbol>
+<symbol id="i-kick" viewBox="0 0 24 24"><path d="M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8Z"/></symbol>
+<symbol id="i-soundcloud" viewBox="0 0 24 24"><path d="M23.999 14.165c-.052 1.796-1.612 3.169-3.4 3.169h-8.18a.68.68 0 0 1-.675-.683V7.862a.747.747 0 0 1 .452-.724s.75-.513 2.333-.513a5.364 5.364 0 0 1 2.763.755 5.433 5.433 0 0 1 2.57 3.54c.282-.08.574-.121.868-.12.884 0 1.73.358 2.347.992s.948 1.49.922 2.373ZM10.721 8.421c.247 2.98.427 5.697 0 8.672a.264.264 0 0 1-.53 0c-.395-2.946-.22-5.718 0-8.672a.264.264 0 0 1 .53 0ZM9.072 9.448c.285 2.659.37 4.986-.006 7.655a.277.277 0 0 1-.55 0c-.331-2.63-.256-5.02 0-7.655a.277.277 0 0 1 .556 0Zm-1.663-.257c.27 2.726.39 5.171 0 7.904a.266.266 0 0 1-.532 0c-.38-2.69-.257-5.21 0-7.904a.266.266 0 0 1 .532 0Zm-1.647.77a26.108 26.108 0 0 1-.008 7.147.272.272 0 0 1-.542 0 27.955 27.955 0 0 1 0-7.147.275.275 0 0 1 .55 0Zm-1.67 1.769c.421 1.865.228 3.5-.029 5.388a.257.257 0 0 1-.514 0c-.21-1.858-.398-3.549 0-5.389a.272.272 0 0 1 .543 0Zm-1.655-.273c.388 1.897.26 3.508-.01 5.412-.026.28-.514.283-.54 0-.244-1.878-.347-3.54-.01-5.412a.283.283 0 0 1 .56 0Zm-1.668.911c.4 1.268.257 2.292-.026 3.572a.257.257 0 0 1-.514 0c-.241-1.262-.354-2.312-.023-3.572a.283.283 0 0 1 .563 0Z"/></symbol>
+<symbol id="i-mixcloud" viewBox="0 0 24 24"><path d="M2.462 8.596l1.372 6.49h.319l1.372-6.49h2.462v6.808H6.742v-5.68l.232-.81h-.402l-1.43 6.49H2.854l-1.44-6.49h-.391l.222.81v5.68H0V8.596zM24 8.63v1.429L21.257 12 24 13.941v1.43l-3.235-2.329h-.348l-3.226 2.329v-1.43l2.734-1.94-2.733-1.942V8.63l3.225 2.338h.348zm-7.869 2.75v1.24H9.304v-1.24z"/></symbol>
+<symbol id="i-bandcamp" viewBox="0 0 24 24"><path d="M0 18.75l7.437-13.5H24l-7.438 13.5H0z"/></symbol>
+<symbol id="i-archive" viewBox="0 0 24 24"><path d="M22.667 22.884V24H1.333v-1.116zm-.842-1.675v1.396H2.175v-1.396zM4.233 6.14l.234.118.118 1.882.117 3.058v2.941l-.117 3.666-.02 2.47-.332.098H3.062l-.352-.098-.136-2.47-.118-3.646v-2.941l.118-3.078.107-1.892.244-.107zm16.842 0l.235.118.117 1.882.117 3.058v2.941l-.117 3.666-.02 2.47-.332.098h-1.171l-.352-.098-.137-2.47-.117-3.646v-2.941l.117-3.078.108-1.892.244-.107zm-11.79 0l.235.118.117 1.882.117 3.058v2.941l-.117 3.666-.02 2.47-.331.098H8.114l-.352-.098-.136-2.47-.117-3.646v-2.941l.117-3.078.107-1.892.244-.107zm6.457 0l.234.118.117 1.882.118 3.058v2.941l-.118 3.666-.019 2.47-.332.098H14.57l-.351-.098-.137-2.47-.117-3.646v-2.941l.117-3.078.108-1.892.244-.107zm6.083-2.511V5.58H2.175V3.628zM11.798 0l10.307 2.347-.413.723H1.951l-.618-.587Z"/></symbol>
+<symbol id="i-drive" viewBox="0 0 24 24"><path d="M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z"/></symbol>
+<symbol id="i-dropbox" viewBox="0 0 24 24"><path d="M6 1.807L0 5.629l6 3.822 6.001-3.822L6 1.807zM18 1.807l-6 3.822 6 3.822 6-3.822-6-3.822zM0 13.274l6 3.822 6.001-3.822L6 9.452l-6 3.822zM18 9.452l-6 3.822 6 3.822 6-3.822-6-3.822zM6 18.371l6.001 3.822 6-3.822-6-3.822L6 18.371z"/></symbol>
+<symbol id="i-mediafire" viewBox="0 0 24 24"><path d="M11.13 7.171c-.496.42 2.943-.458 2.6 1.239-.332 1.633-3.62-.343-7.223-.176-1.594.073-3.054.53-3.985 1.668.973-1.108 2.901-.844 2.398-.081-1.172 1.776-3.376.497-4.92 3.975.185-.4.685-1.196 2.843-1.526 1.586-.242 4.214-.016 5.054 1.297.924 1.444-3.759 1.28-1.167 1.573 3.593.406 6.299 3.31 9.813 3.311 4.55 0 7.422-2.324 7.457-6.146.063-6.923-9.101-8.318-12.87-5.134zm6.768 7.554c-1.195-.033-2.404-.512-3.364-.98-2.365-1.155-3.338-1.553-3.338-1.608 0-.067 1.42.484 3.813-.789 1.383-.735 1.432-1.377 2.89-1.505 1.73-.152 2.962 1.13 2.962 2.478 0 1.349-1.222 2.453-2.963 2.404z"/></symbol>
+<symbol id="i-mega" viewBox="0 0 24 24"><path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zm6.23 16.244a.371.371 0 0 1-.373.372H16.29a.371.371 0 0 1-.372-.372v-4.828c0-.04-.046-.06-.08-.033l-3.32 3.32a.742.742 0 0 1-1.043 0l-3.32-3.32c-.027-.027-.08-.007-.08.033v4.828a.371.371 0 0 1-.372.372H6.136a.371.371 0 0 1-.372-.372V7.757c0-.206.166-.372.372-.372h1.076a.75.75 0 0 1 .525.22l4.13 4.13a.18.18 0 0 0 .26 0l4.13-4.13c.14-.14.325-.22.525-.22h1.075c.206 0 .372.166.372.372z"/></symbol>
+<symbol id="i-imgur" viewBox="0 0 24 24"><path d="M21.147 3.043c-.002-.113-.069-.182-.189-.191a14.117 14.117 0 00-.51-.045l-.162-.01a21.998 21.998 0 00-1.085-.046l-.217-.005c-.172-.003-.35-.004-.532-.004l-.189-.001c-.295 0-.601.003-.919.01l-.106.003a55.86 55.86 0 00-.87.026l-.237.009c-.335.013-.676.029-1.027.049l-.012.001c-.357.021-.724.045-1.095.071l-.275.021c-.304.023-.609.048-.92.076l-.25.021c-.38.035-.766.074-1.156.115-.08.009-.161.019-.242.027-.319.035-.641.073-.965.113l-.33.042c-.403.051-.806.105-1.212.164a.547.547 0 00-.154.045.303.303 0 00-.097.074l-.003.002c-.045.055-.047.12.004.179.003.004.002.008.005.012l3.488 3.456-6.629 6.596c-.069.067-.068.165 0 .251.856 1.093 1.44 1.793 2.143 2.492.699.703 1.398 1.286 2.493 2.143a.216.216 0 00.132.051.167.167 0 00.119-.051l6.597-6.629 3.455 3.488a.143.143 0 00.101.047c.096 0 .187-.118.212-.292.746-5.141.882-10.051.634-12.31z M15.87 24l6.356-6.357.026-.026.156-.155-.006-.006a3.144 3.144 0 00.822-1.711c.804-5.53.903-10.591.654-12.952a2.904 2.904 0 00-.834-1.812 2.96 2.96 0 00-1.816-.855C20.458.042 19.476 0 18.318 0c-2.999 0-6.667.284-10.063.777a3.143 3.143 0 00-1.887.991L0 8.137V24H15.87zm1.528-6.707c-.151 0-.563.405-.563.613a.1.1 0 01-.099.1.1.1 0 01-.099-.1c0-.208-.411-.613-.563-.613a.1.1 0 01-.099-.1c0-.054.044-.098.099-.098.152 0 .563-.404.563-.614 0-.055.044-.098.099-.098.054 0 .099.043.099.098 0 .21.412.614.563.614a.1.1 0 010 .198zM5.4 7.045c.197 0 .735-.528.735-.801a.13.13 0 01.128-.129c.071 0 .128.058.128.129 0 .272.538.801.735.801.071 0 .128.057.128.128a.128.128 0 01-.128.128c-.197 0-.735.528-.735.801a.128.128 0 01-.128.128.128.128 0 01-.128-.128c0-.273-.538-.801-.735-.801a.128.128 0 010-.256zm-3.99 3.26c0-.065.057-.098.119-.118.69-.228 1.269-.8 1.403-1.554.011-.064.053-.118.118-.118.066 0 .107.054.119.118.133.754.711 1.326 1.401 1.554.062.02.118.053.118.118s-.056.098-.118.119c-.69.227-1.269.799-1.403 1.553-.011.064-.053.119-.119.119-.065 0-.106-.054-.118-.119-.134-.754-.713-1.326-1.403-1.553-.061-.022-.117-.054-.117-.119zm1.565 9.307c-.113 0-.42.302-.42.459 0 .04-.034.073-.074.073a.074.074 0 01-.074-.073c0-.157-.307-.459-.42-.459a.074.074 0 01-.074-.073c0-.039.034-.073.074-.073.113 0 .42-.302.42-.457 0-.042.033-.073.074-.073.04 0 .074.031.074.073 0 .155.307.457.42.457.04 0 .073.034.073.073a.073.073 0 01-.073.073zm.568-3.047c-.14 0-.521.375-.521.568a.092.092 0 11-.183 0c0-.193-.381-.568-.521-.568a.09.09 0 01-.091-.09c0-.051.041-.092.091-.092.14 0 .521-.375.521-.568a.09.09 0 01.092-.09.09.09 0 01.091.09c0 .193.381.568.521.568a.091.091 0 010 .182zm3.334 4.382c-.203 0-.758.546-.758.827 0 .073-.06.133-.132.133a.133.133 0 01-.133-.133c0-.281-.555-.827-.758-.827a.134.134 0 01-.133-.133c0-.073.059-.132.133-.132.204 0 .758-.545.758-.828 0-.071.06-.132.133-.132.073 0 .132.061.132.132 0 .283.555.828.758.828.074 0 .133.059.133.132a.133.133 0 01-.133.133zm1.922-.806c-1.086-.851-1.869-1.498-2.653-2.287-.789-.784-1.436-1.566-2.287-2.654-.626-.8-.566-1.897.144-2.607l.001-.001.002-.001L9.364 7.26 7.149 5.066l-.003-.003-.002-.003c-.52-.52-.7-1.27-.472-1.958.148-.447.464-.802.867-1.049a1.983 1.983 0 01.371-.19 2.1 2.1 0 01.468-.131c.005 0 .009-.003.014-.004C11.746 1.24 15.363.96 18.317.96h.002c1.125 0 2.072.041 2.818.121.469.046.903.249 1.228.576.328.331.525.767.562 1.237.243 2.311.144 7.253-.651 12.714-.001.01-.006.016-.007.025a2.258 2.258 0 01-.18.586c-.006.014-.01.028-.018.042-.333.699-1.001 1.163-1.771 1.163-.51 0-.992-.2-1.358-.567l-.003-.002-.004-.004-2.192-2.215-5.333 5.359-.001.002h-.001a1.94 1.94 0 01-1.378.573c-.44 0-.877-.151-1.231-.429zm2.576 2.09c-.139 0-.518.373-.518.566a.09.09 0 01-.091.09.09.09 0 01-.09-.09c0-.193-.379-.566-.519-.566a.09.09 0 110-.18c.139 0 .519-.373.519-.566a.09.09 0 01.09-.09c.05 0 .091.041.091.09 0 .193.379.566.518.566.05 0 .091.039.091.09s-.04.09-.091.09zm2.115-2.437c.248 0 .922-.662.922-1.003 0-.088.072-.161.161-.161.088 0 .161.073.161.161 0 .341.674 1.003.921 1.003.089 0 .161.073.161.161a.16.16 0 01-.161.161c-.247 0-.921.662-.921 1.005a.162.162 0 01-.161.162.162.162 0 01-.161-.162c0-.343-.674-1.005-.922-1.005a.161.161 0 010-.322z"/></symbol>
+<symbol id="i-giphy" viewBox="0 0 24 24"><path d="M2.666 0v24h18.668V8.666l-2.668 2.668v10H5.334V2.668H10L12.666 0zm10.668 0v8h8V5.334h-2.668V2.668H16V0"/></symbol>
+</svg>
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     FlashGrab front-end
+     A single page that does three jobs without a server of its own:
+       1. recognise a pasted link (platform, content type, clean address)
+       2. save direct file links straight from the browser
+       3. hand platform links to a "download engine" and save what it returns
+     The engine contract is described in the Developers section of the page.
+     ===================================================================== */
+
+  const LS = 'flashgrab.';
+  const MAX_LINKS = 10;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  /* ---------- storage (this device only) ---------- */
+  const settings = { engine: '', details: true };
+  // Optional hosted backend URL (e.g. 'https://your-engine.onrender.com').
+  // Leave empty to auto-connect to the same server when hosted online, or to 127.0.0.1 locally.
+  const DEFAULT_ENGINE = '';
+  const IS_LOCAL_HOST = location.protocol === 'file:' || /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
+  const IS_REMOTE = /^https?:$/.test(location.protocol) && !IS_LOCAL_HOST;
+  const LOCAL_ENGINES = ['http://127.0.0.1:8765', 'http://127.0.0.1:8766', 'http://localhost:8765'];
+  function candidateEngines() {
+    const list = [];
+    if (DEFAULT_ENGINE) list.push(DEFAULT_ENGINE.replace(/\/+$/, ''));
+    if (IS_REMOTE) list.push(location.origin);
+    else if (/^https?:$/.test(location.protocol) && location.origin) list.push(location.origin);
+    if (IS_LOCAL_HOST) {
+      for (const u of LOCAL_ENGINES) if (!list.includes(u)) list.push(u);
+    }
+    return list;
+  }
+  let noticeOff = false;
+  function loadSettings() {
+    try {
+      settings.engine = localStorage.getItem(LS + 'engine') || '';
+      settings.details = localStorage.getItem(LS + 'details') !== '0';
+      noticeOff = localStorage.getItem(LS + 'notice') === '0';
+    } catch (e) { /* storage is blocked: the defaults are used */ }
+  }
+  function store(key, value) { try { localStorage.setItem(LS + key, value); } catch (e) { /* ignore */ } }
+  function read(key) { try { return localStorage.getItem(LS + key); } catch (e) { return null; } }
+
+  /* ---------- small helpers ---------- */
+  function h(tag, attrs) {
+    const el = document.createElement(tag);
+    if (attrs) {
+      for (const k in attrs) {
+        const v = attrs[k];
+        if (v === null || v === undefined || v === false) continue;
+        if (k === 'class') el.className = v;
+        else if (k === 'text') el.textContent = v;
+        else if (k === 'style') el.style.cssText = v;
+        else if (/^on[a-z]+$/i.test(k)) el.addEventListener(k.slice(2).toLowerCase(), v);
+        else el.setAttribute(k, v === true ? '' : v);
+      }
+    }
+    for (let i = 2; i < arguments.length; i++) append(el, arguments[i]);
+    return el;
+  }
+  function append(el, c) {
+    if (c === null || c === undefined || c === false || c === '') return;
+    if (Array.isArray(c)) { for (const x of c) append(el, x); return; }
+    el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  const ICONS = new Set(Array.from(document.querySelectorAll('symbol[id^="i-"]'), s => s.id.slice(2)));
+  function icon(name) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(SVG_NS, 'use');
+    use.setAttribute('href', '#i-' + name);
+    svg.appendChild(use);
+    return svg;
+  }
+  // Brand mark for a platform; a short monogram when no mark is available.
+  function badge(p, small) {
+    const has = ICONS.has(p.id);
+    return h('span', {
+      class: 'badge' + (small ? ' badge-sm' : '') + (has ? '' : ' badge-mono'),
+      style: '--c:var(--c-' + p.id + ',#111113)', 'aria-hidden': 'true'
+    }, has ? icon(p.id) : p.mono);
+  }
+  const fmtMs = ms => ms < 10 ? ms.toFixed(2) + ' ms' : ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(2) + ' s';
+  function fmtBytes(n) {
+    if (!n) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let i = 0;
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+    return (i === 0 ? n : n < 10 ? n.toFixed(1) : Math.round(n)) + ' ' + units[i];
+  }
+  function httpUrl(s, base) {
+    if (typeof s !== 'string' || !s) return '';
+    try { const u = new URL(s, base); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; }
+  }
+  function fileName(s) {
+    return String(s).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-')
+      .replace(/^[-.]+|-+$/g, '').slice(0, 80) || 'download';
+  }
+  function toast(message, opts) {
+    opts = opts || {};
+    const close = () => el.remove();
+    const el = h('div', { class: 'toast' + (opts.kind ? ' is-' + opts.kind : ''), role: opts.kind === 'error' ? 'alert' : 'status' },
+      icon(opts.kind === 'error' ? 'alert' : opts.kind === 'ok' ? 'check' : 'bolt'),
+      h('div', { class: 'toast-body' }, message,
+        opts.action ? h('button', { class: 'toast-action', type: 'button', text: opts.action.label, onClick: () => { opts.action.onClick(); close(); } }) : null),
+      h('button', { class: 'toast-x', type: 'button', 'aria-label': 'Dismiss message', onClick: close }, icon('close')));
+    const box = document.getElementById('toasts');
+    while (box.children.length >= 3) box.firstChild.remove();
+    box.appendChild(el);
+    setTimeout(close, opts.action ? 10000 : 5000);
+  }
+  function openTab(url) { window.open(url, '_blank', 'noopener,noreferrer'); }
+
+  /* ---------- reading links out of pasted text ---------- */
+  const BARE_HOST = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i;
+  function extractUrls(text) {
+    const out = [];
+    const seen = new Set();
+    const tokens = String(text || '').split(/[\s\u3000\uff0c\u3002\uff1b\u3001]+/);
+    for (let raw of tokens) {
+      raw = raw.replace(/^[(\[{<"'“”‘’]+/, '').replace(/[)\]}>,.;:!?…"'“”‘’]+$/, '');
+      if (raw.length < 4) continue;
+      if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) {
+        if (!BARE_HOST.test(raw)) continue;
+        raw = 'https://' + raw;
+      }
+      let u;
+      try { u = new URL(raw); } catch (e) { continue; }
+      if (!/^https?:$/.test(u.protocol) || u.hostname.indexOf('.') < 0) continue;
+      if (seen.has(u.href)) continue;
+      seen.add(u.href);
+      out.push(u);
+    }
+    return out;
+  }
+
+  /* ---------- platform registry ---------- */
+  const OUTPUTS = {
+    video: [['MP4 · 1080p', 'mp4', 'video'], ['MP4 · 720p', 'mp4', 'video'], ['MP4 · 360p', 'mp4', 'video'], ['MP3 · audio only', 'mp3', 'audio']],
+    short: [['MP4 · original quality', 'mp4', 'video'], ['MP4 · 720p', 'mp4', 'video'], ['MP3 · audio only', 'mp3', 'audio']],
+    story: [['MP4 · original quality', 'mp4', 'video'], ['JPG · photo', 'jpg', 'image'], ['MP3 · audio only', 'mp3', 'audio']],
+    post: [['MP4 · video', 'mp4', 'video'], ['JPG · photo', 'jpg', 'image'], ['MP3 · audio only', 'mp3', 'audio']],
+    photo: [['JPG · original', 'jpg', 'image'], ['PNG · converted', 'png', 'image']],
+    gif: [['GIF · original', 'gif', 'image'], ['MP4 · video', 'mp4', 'video']],
+    audio: [['MP3 · audio', 'mp3', 'audio'], ['M4A · audio', 'm4a', 'audio'], ['OGG · original', 'ogg', 'audio']],
+    live: [['MP4 · stream recording', 'mp4', 'video'], ['MP3 · audio only', 'mp3', 'audio']],
+    playlist: [['MP4 · all items', 'mp4', 'video'], ['MP3 · all items', 'mp3', 'audio']],
+    link: [['MP4 · video', 'mp4', 'video'], ['JPG · photo', 'jpg', 'image'], ['MP3 · audio only', 'mp3', 'audio']],
+    page: [], hostfile: []
+  };
+  const PAGE = { type: 'page', label: 'Page' };
+  const DIRECT = { id: 'file', name: 'Direct file', tags: 'Any link ending in a file type' };
+  const paths = u => u.pathname.split('/').filter(Boolean);
+
+  const R = [
+    { id: 'youtube', name: 'YouTube', tags: 'Videos, Shorts, live', hosts: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'], keep: ['v', 'list', 't', 'index'], meta: 'youtube',
+      kind(u, host) {
+        let id = '';
+        const m = u.pathname.match(/^\/(?:shorts|live|embed|v|e)\/([A-Za-z0-9_-]{11})/);
+        if (host === 'youtu.be') id = paths(u)[0] || '';
+        else id = m ? m[1] : (u.searchParams.get('v') || '');
+        if (/^[A-Za-z0-9_-]{11}$/.test(id)) {
+          if (u.pathname.indexOf('/shorts/') === 0) return { type: 'short', label: 'Short', id };
+          if (u.pathname.indexOf('/live/') === 0) return { type: 'live', label: 'Live stream', id };
+          return { type: 'video', label: 'Video', id };
+        }
+        const list = u.searchParams.get('list');
+        if (list) return { type: 'playlist', label: 'Playlist', id: list };
+        return { type: 'page', label: 'Channel or page' };
+      },
+      canonical(u, k) { return k.id && k.type !== 'playlist' ? 'https://www.youtube.com/watch?v=' + k.id : ''; },
+      thumb(d) { return d.id && d.type !== 'playlist' ? 'https://i.ytimg.com/vi/' + d.id + '/hqdefault.jpg' : ''; } },
+
+    { id: 'instagram', name: 'Instagram', tags: 'Reels, stories, posts', hosts: ['instagram.com'], keep: [],
+      kind(u) {
+        const m = u.pathname.match(/^\/(p|reel|reels|stories|tv)\/([^/]+)/);
+        if (!m) return { type: 'page', label: 'Profile or page' };
+        if (m[1] === 'stories') return { type: 'story', label: 'Story', id: paths(u)[2] || m[2], note: 'Stories disappear after 24 hours and are shown only to logged-in users.' };
+        if (m[1] === 'reel' || m[1] === 'reels') return { type: 'short', label: 'Reel', id: m[2] };
+        if (m[1] === 'tv') return { type: 'video', label: 'IGTV video', id: m[2] };
+        return { type: 'post', label: 'Post', id: m[2], note: 'A post can hold photos, a video or several items.' };
+      },
+      canonical(u) { const m = u.pathname.match(/^\/(?:p|reel|reels|stories|tv)\/[^/]+/); return m ? 'https://www.instagram.com' + m[0] + '/' : ''; } },
+
+    { id: 'whatsapp', name: 'WhatsApp', tags: 'Channel posts, media', hosts: ['whatsapp.com', 'wa.me', 'whatsapp.net'],
+      kind(u, host) {
+        if (host.endsWith('whatsapp.net')) return { type: 'post', label: 'Shared media' };
+        const m = u.pathname.match(/^\/channel\/([^/]+)(?:\/([^/]+))?/);
+        if (m && m[2]) return { type: 'post', label: 'Channel post', id: m[2] };
+        if (m) return { type: 'page', label: 'Channel' };
+        return { type: 'page', label: host === 'wa.me' ? 'Chat link' : 'Page' };
+      } },
+
+    { id: 'facebook', name: 'Facebook', tags: 'Videos, Reels, stories', hosts: ['facebook.com', 'fb.watch', 'fb.com', 'fb.me', 'fbl.me'], keep: ['v', 'story_fbid', 'id'],
+      kind(u, host) {
+        if (!/(^|\.)facebook\.com$/.test(host)) return { type: 'link', label: 'Short link' };
+        const p = u.pathname;
+        let m = p.match(/^\/reel\/(\d+)/);
+        if (m) return { type: 'short', label: 'Reel', id: m[1] };
+        if (p === '/watch' || p === '/watch/') return u.searchParams.get('v') ? { type: 'video', label: 'Video', id: u.searchParams.get('v') } : { type: 'page', label: 'Watch' };
+        if (p === '/story.php' && u.searchParams.get('story_fbid')) return { type: 'story', label: 'Story', id: u.searchParams.get('story_fbid'), note: 'Stories expire quickly and are shown only to logged-in users.' };
+        m = p.match(/\/videos\/(?:[^/]+\/)?(\d+)/) || p.match(/^\/video\/(?:v\.)?(\d+)/);
+        if (m) return { type: 'video', label: 'Video', id: m[1] };
+        if (u.searchParams.get('fbid')) return { type: 'post', label: 'Photo or video post' };
+        if (/\/posts\/|\/share\/[rv]\//.test(p)) return { type: 'post', label: 'Post', note: 'Media inside a post is usually shown only to logged-in users.' };
+        return { type: 'page', label: 'Page or profile' };
+      } },
+
+    { id: 'x', name: 'X', tags: 'Videos, GIFs, photos', hosts: ['twitter.com', 'x.com', 't.co', 'twimg.com'],
+      kind(u, host) {
+        if (host === 't.co') return { type: 'link', label: 'Short link' };
+        if (host.endsWith('twimg.com')) return { type: 'video', label: 'Media link' };
+        const m = u.pathname.match(/^\/([^/]+)\/status(?:es)?\/(\d+)/);
+        return m ? { type: 'post', label: 'Post', id: m[2] } : { type: 'page', label: 'Profile or page' };
+      } },
+
+    { id: 'tiktok', name: 'TikTok', tags: 'Videos, photo posts', hosts: ['tiktok.com'],
+      kind(u, host) {
+        if (host !== 'www.tiktok.com' && host !== 'tiktok.com') return { type: 'link', label: 'Short link' };
+        const m = u.pathname.match(/^\/@([^/]+)\/(video|photo)\/(\d+)/);
+        if (!m) return { type: 'page', label: 'Profile or page' };
+        return m[2] === 'photo' ? { type: 'photo', label: 'Photo post', id: m[3] } : { type: 'short', label: 'Video', id: m[3] };
+      } },
+
+    { id: 'reddit', name: 'Reddit', tags: 'Video posts, images', hosts: ['reddit.com', 'redd.it'],
+      kind(u, host) {
+        if (host === 'redd.it') return { type: 'link', label: 'Short link' };
+        if (host === 'v.redd.it') return { type: 'video', label: 'Video file' };
+        const m = u.pathname.match(/\/comments\/([a-z0-9]+)/i);
+        return m ? { type: 'post', label: 'Post', id: m[1] } : { type: 'page', label: 'Community or user' };
+      } },
+
+    { id: 'pinterest', name: 'Pinterest', tags: 'Video and image pins', hostRe: /(^|\.)(pinterest\.[a-z.]+|pin\.it)$/,
+      kind(u, host) {
+        if (/(^|\.)pin\.it$/.test(host)) return { type: 'link', label: 'Short link' };
+        const m = u.pathname.match(/^\/pin\/(\d+)/);
+        return m ? { type: 'post', label: 'Pin', id: m[1], note: 'A pin can be an image or a video.' } : { type: 'page', label: 'Board or profile' };
+      } },
+
+    { id: 'snapchat', name: 'Snapchat', tags: 'Spotlight snaps, stories', hosts: ['snapchat.com'],
+      kind(u) {
+        if (u.hostname.indexOf('story.') === 0) return { type: 'story', label: 'Public story' };
+        if (u.pathname.indexOf('/spotlight/') === 0) return { type: 'short', label: 'Spotlight snap' };
+        return { type: 'page', label: 'Profile or page' };
+      } },
+
+    { id: 'threads', name: 'Threads', tags: 'Videos, photos', hosts: ['threads.net', 'threads.com'],
+      kind(u) {
+        const m = u.pathname.match(/^\/([^/]+)\/post\/([^/]+)/);
+        return m ? { type: 'post', label: 'Post', id: m[2] } : { type: 'page', label: 'Profile or page' };
+      } },
+
+    { id: 'bluesky', name: 'Bluesky', tags: 'Videos, photos', hosts: ['bsky.app'],
+      kind(u) { return /^\/profile\/[^/]+\/post\/[^/]+/.test(u.pathname) ? { type: 'post', label: 'Post' } : { type: 'page', label: 'Profile or feed' }; } },
+
+    { id: 'telegram', name: 'Telegram', tags: 'Public channel posts', hosts: ['t.me', 'telegram.me', 'telegram.dog', 'telesco.pe'],
+      kind(u, host) {
+        if (host.endsWith('telesco.pe')) return { type: 'link', label: 'Short link' };
+        const segs = paths(u);
+        if (segs[1]) return { type: 'post', label: 'Channel post', id: segs[1], note: segs[0] === 'c' ? 'Posts in private groups need a logged-in session.' : '' };
+        if (segs[0] === 's' && !segs[1]) return { type: 'page', label: 'Public channel preview', note: 'Open a single post to reach its media.' };
+        return { type: 'page', label: 'Channel or chat' };
+      } },
+
+    { id: 'tumblr', name: 'Tumblr', tags: 'Video and image posts', hostRe: /(^|\.)tumblr\.com$/,
+      kind(u) { return /\/post\/\d+/.test(u.pathname) ? { type: 'post', label: 'Post' } : { type: 'page', label: 'Blog' }; } },
+
+    { id: 'linkedin', name: 'LinkedIn', tags: 'Videos in posts', hosts: ['linkedin.com', 'lnkd.in'], mono: 'in',
+      kind(u, host) {
+        if (host === 'lnkd.in') return { type: 'link', label: 'Short link' };
+        if (/\/posts\/|\/feed\/update\//.test(u.pathname)) return { type: 'post', label: 'Post', note: 'LinkedIn shows most posts only to logged-in users.' };
+        return { type: 'page', label: 'Profile or page' };
+      } },
+
+    { id: 'vimeo', name: 'Vimeo', tags: 'Videos', hosts: ['vimeo.com', 'player.vimeo.com'], meta: 'vimeo',
+      kind(u) {
+        const ids = paths(u).filter(s => /^\d{4,}$/.test(s));
+        return ids.length ? { type: 'video', label: 'Video', id: ids[ids.length - 1] } : { type: 'page', label: 'Page' };
+      },
+      canonical(u, k) { return k.id ? 'https://vimeo.com/' + k.id : ''; } },
+
+    { id: 'dailymotion', name: 'Dailymotion', tags: 'Videos', hosts: ['dailymotion.com', 'dai.ly'], meta: 'noembed',
+      kind(u, host) {
+        if (host === 'dai.ly') return { type: 'link', label: 'Short link' };
+        const m = u.pathname.match(/^\/(?:video|embed\/video)\/([A-Za-z0-9]+)/);
+        return m ? { type: 'video', label: 'Video', id: m[1] } : { type: 'page', label: 'Page' };
+      },
+      canonical(u, k) { return k.id ? 'https://www.dailymotion.com/video/' + k.id : ''; } },
+
+    { id: 'twitch', name: 'Twitch', tags: 'Clips, videos', hosts: ['twitch.tv', 'clips.twitch.tv'],
+      kind(u, host) {
+        if (host === 'clips.twitch.tv' || /\/clip\//.test(u.pathname)) return { type: 'short', label: 'Clip' };
+        if (/\/videos\/\d+/.test(u.pathname)) return { type: 'video', label: 'Video' };
+        return { type: 'page', label: 'Channel', note: 'A channel address holds media only while it is live or has saved videos.' };
+      } },
+
+    { id: 'soundcloud', name: 'SoundCloud', tags: 'Tracks, playlists', hosts: ['soundcloud.com', 'sndcdn.com'], meta: 'noembed',
+      kind(u, host) {
+        if (host.endsWith('sndcdn.com')) return { type: 'audio', label: 'Audio file' };
+        if (host === 'on.soundcloud.com') return { type: 'link', label: 'Short link' };
+        const segs = paths(u);
+        if (segs[1] === 'sets') return { type: 'playlist', label: 'Playlist' };
+        return segs.length >= 2 ? { type: 'audio', label: 'Track' } : { type: 'page', label: 'Profile' };
+      } },
+
+    { id: 'mixcloud', name: 'Mixcloud', tags: 'Shows, mixes', hostRe: /(^|\.)mixcloud\.com$/,
+      kind(u) { return paths(u).length >= 2 ? { type: 'audio', label: 'Show' } : { type: 'page', label: 'Profile' }; } },
+
+    { id: 'bandcamp', name: 'Bandcamp', tags: 'Tracks, albums', hostRe: /(^|\.)bandcamp\.com$/,
+      kind(u) {
+        if (u.pathname.indexOf('/track/') === 0) return { type: 'audio', label: 'Track' };
+        if (u.pathname.indexOf('/album/') === 0) return { type: 'playlist', label: 'Album' };
+        return { type: 'page', label: 'Artist page' };
+      } },
+
+    { id: 'archive', name: 'Internet Archive', tags: 'Public media files', hosts: ['archive.org'],
+      kind(u) {
+        if (u.pathname.indexOf('/details/') === 0) return { type: 'post', label: 'Item', note: 'An item can hold one file or many.' };
+        return { type: 'page', label: 'Page' };
+      } },
+
+    { id: 'likee', name: 'Likee', tags: 'Short videos', hosts: ['likee.video'], mono: 'L',
+      kind(u) { return u.pathname.indexOf('/@') === 0 ? { type: 'page', label: 'Profile' } : { type: 'short', label: 'Video' }; } },
+    { id: 'sharechat', name: 'ShareChat', tags: 'Video posts', hosts: ['sharechat.com'], mono: 'SC',
+      kind(u) { return paths(u).length ? { type: 'post', label: 'Post' } : { type: 'page', label: 'Page' }; } },
+    { id: 'moj', name: 'Moj', tags: 'Short videos', hosts: ['mojapp.in'], mono: 'M',
+      kind(u) { return paths(u).length ? { type: 'short', label: 'Video' } : { type: 'page', label: 'Page' }; } },
+    { id: 'douyin', name: 'Douyin', tags: 'Short videos', hosts: ['douyin.com'], mono: 'DY',
+      kind(u, host) {
+        if (host.indexOf('v.') === 0) return { type: 'link', label: 'Short link' };
+        return u.pathname.indexOf('/video/') === 0 ? { type: 'short', label: 'Video' } : { type: 'page', label: 'Profile or page' };
+      } },
+    { id: 'kuaishou', name: 'Kuaishou', tags: 'Short videos', hosts: ['kuaishou.com', 'kwai.com'],
+      kind(u, host) {
+        if (host.indexOf('v.') === 0) return { type: 'link', label: 'Short link' };
+        return u.pathname.indexOf('/short-video/') === 0 ? { type: 'short', label: 'Video' } : { type: 'page', label: 'Profile or page' };
+      } },
+    { id: 'xiaohongshu', name: 'Xiaohongshu', tags: 'Video and photo notes', hosts: ['xiaohongshu.com', 'xhslink.com'],
+      kind(u, host) {
+        if (host === 'xhslink.com') return { type: 'link', label: 'Short link' };
+        return /^\/(explore|discovery\/item)\//.test(u.pathname) ? { type: 'post', label: 'Note' } : { type: 'page', label: 'Profile or page' };
+      } },
+    { id: 'weibo', name: 'Weibo', tags: 'Video posts', hosts: ['weibo.com', 'weibo.cn', 'weibo.com.cn', 't.cn'],
+      kind(u, host) {
+        if (host === 't.cn') return { type: 'link', label: 'Short link' };
+        return u.pathname.indexOf('/detail/') === 0 || /^\/\d+\/\w+/.test(u.pathname) ? { type: 'post', label: 'Post' } : { type: 'page', label: 'Profile or page' };
+      } },
+    { id: 'youku', name: 'Youku', tags: 'Videos', hosts: ['youku.com'], mono: 'YK',
+      kind(u) { return u.pathname.indexOf('/video/') === 0 ? { type: 'video', label: 'Video' } : { type: 'page', label: 'Page' }; } },
+
+    { id: 'vk', name: 'VK', tags: 'Videos, clips', hosts: ['vk.com', 'vkvideo.ru', 'vk.cc'],
+      kind(u, host) {
+        if (host === 'vk.cc') return { type: 'link', label: 'Short link' };
+        if (/^\/(video|clip)/.test(u.pathname)) return { type: 'video', label: 'Video' };
+        return { type: 'page', label: 'Profile or page' };
+      } },
+    { id: 'ok', name: 'OK.ru', tags: 'Videos, live', hosts: ['ok.ru'],
+      kind(u) {
+        if (u.pathname.indexOf('/video/') === 0) return { type: 'video', label: 'Video' };
+        if (u.pathname.indexOf('/live/') === 0) return { type: 'live', label: 'Live stream' };
+        return { type: 'page', label: 'Profile or page' };
+      } },
+    { id: 'bilibili', name: 'Bilibili', tags: 'Videos', hosts: ['bilibili.com', 'b23.tv'],
+      kind(u, host) {
+        if (host === 'b23.tv') return { type: 'link', label: 'Short link' };
+        return u.pathname.indexOf('/video/') === 0 ? { type: 'video', label: 'Video' } : { type: 'page', label: 'Profile or page' };
+      } },
+    { id: 'rumble', name: 'Rumble', tags: 'Videos, live', hosts: ['rumble.com'],
+      kind(u) { return /^\/(v|embed)\//.test(u.pathname) ? { type: 'video', label: 'Video' } : { type: 'page', label: 'Page' }; } },
+    { id: 'loom', name: 'Loom', tags: 'Videos', hosts: ['loom.com'],
+      kind(u) { return u.pathname.indexOf('/share/') === 0 ? { type: 'video', label: 'Video' } : { type: 'page', label: 'Page' }; } },
+    { id: 'kick', name: 'Kick', tags: 'Clips, videos', hosts: ['kick.com'],
+      kind(u) { return /\/clips\//.test(u.pathname) ? { type: 'short', label: 'Clip' } : /\/videos?\//.test(u.pathname) ? { type: 'video', label: 'Video' } : { type: 'page', label: 'Channel' }; } },
+    { id: 'streamable', name: 'Streamable', tags: 'Videos', hosts: ['streamable.com'], mono: 'S',
+      kind(u) { return /^\/(s\/)?[a-z0-9]+\/?$/i.test(u.pathname) ? { type: 'video', label: 'Video' } : { type: 'page', label: 'Page' }; } },
+    { id: 'imgur', name: 'Imgur', tags: 'Images, GIFs, videos', hosts: ['imgur.com'],
+      kind(u) { return paths(u).length && u.pathname.indexOf('/user/') !== 0 ? { type: 'post', label: 'Image, GIF or video' } : { type: 'page', label: 'Page' }; } },
+    { id: 'giphy', name: 'Giphy', tags: 'GIFs, stickers', hosts: ['giphy.com'],
+      kind(u, host) { return host !== 'giphy.com' || /^\/(gifs|stickers|source)\//.test(u.pathname) ? { type: 'gif', label: 'GIF' } : { type: 'page', label: 'Page' }; } },
+
+    { id: 'drive', name: 'Google Drive', tags: 'Shared files', hosts: ['drive.google.com', 'docs.google.com'],
+      kind(u) {
+        const id = u.searchParams.get('id') || (u.pathname.match(/^\/file\/d\/([^/]+)/) || [])[1] || (u.pathname.match(/^\/(document|spreadsheets|presentation|drawings|forms)\/d\/([^/]+)/) || [])[2];
+        return id ? { type: 'hostfile', label: 'File', id, note: 'Only files shared publicly can be fetched.' } : { type: 'page', label: 'Page' };
+      } },
+    { id: 'dropbox', name: 'Dropbox', tags: 'Shared files', hosts: ['dropbox.com', 'dropboxusercontent.com', 'db.tt'],
+      kind(u, host) {
+        if (host === 'db.tt') return { type: 'link', label: 'Short link' };
+        return /^\/(s|scl)\//.test(u.pathname) || host === 'dl.dropboxusercontent.com' ? { type: 'hostfile', label: 'Shared file', note: 'Only files shared by link can be fetched.' } : { type: 'page', label: 'Page' };
+      } },
+    { id: 'mediafire', name: 'MediaFire', tags: 'Shared files', hosts: ['mediafire.com', 'mfi.re'],
+      kind(u, host) {
+        if (host === 'mfi.re') return { type: 'link', label: 'Short link' };
+        return u.pathname.indexOf('/file/') === 0 ? { type: 'hostfile', label: 'Shared file' } : { type: 'page', label: 'Page' };
+      } },
+    { id: 'mega', name: 'MEGA', tags: 'Encrypted files', hosts: ['mega.nz', 'mega.io', 'mega.co.nz'],
+      kind(u) {
+        if (u.pathname.indexOf('/file/') === 0) return { type: 'hostfile', label: 'Encrypted file', note: 'The key after the # is part of the link.' };
+        if (u.pathname.indexOf('/folder/') === 0) return { type: 'playlist', label: 'Folder' };
+        return { type: 'page', label: 'Page' };
+      } }
+  ];
+
+  function findPlatform(host) {
+    for (const p of R) {
+      if (p.hosts) { for (const base of p.hosts) if (host === base || host.endsWith('.' + base)) return p; }
+      else if (p.hostRe.test(host)) return p;
+    }
+    return { id: 'web', name: host.replace(/^www\./, ''), tags: 'Any other site' };
+  }
+
+  /* ---------- detection ---------- */
+  const MEDIA_EXT = { video: 'mp4 webm mkv mov m4v avi 3gp 3g2 ogv flv wmv', audio: 'mp3 m4a aac wav ogg oga opus flac wma aiff amr', image: 'jpg jpeg png gif webp avif heic bmp svg' };
+  const OTHER_EXT = 'zip rar 7z tar gz tgz bz2 xz pdf doc docx xls xlsx ppt pptx apk iso txt csv json epub';
+  const EXT_NAME = {
+    mp4: 'MP4 video', webm: 'WebM video', mkv: 'MKV video', mov: 'MOV video', m4v: 'M4V video', avi: 'AVI video', '3gp': '3GP video', ogv: 'OGG video', flv: 'FLV video', wmv: 'WMV video',
+    mp3: 'MP3 audio', m4a: 'M4A audio', aac: 'AAC audio', wav: 'WAV audio', ogg: 'OGG audio', oga: 'OGG audio', opus: 'Opus audio', flac: 'FLAC audio', wma: 'WMA audio', aiff: 'AIFF audio', amr: 'AMR audio',
+    jpg: 'JPEG image', jpeg: 'JPEG image', png: 'PNG image', gif: 'GIF image', webp: 'WebP image', avif: 'AVIF image', heic: 'HEIC image', bmp: 'BMP image', svg: 'SVG image',
+    zip: 'ZIP archive', pdf: 'PDF document', apk: 'Android app package'
+  };
+  const TRACKING = /^(utm_.+|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|igsh|igshid|si|ref|ref_url|ref_src|source|_gl|_ga|spm|share_(medium|source|campaign))$/i;
+
+  function fileKind(url) {
+    const m = url.pathname.match(/\.([a-z0-9]{2,5})$/i);
+    if (!m) return null;
+    const ext = m[1].toLowerCase();
+    const label = EXT_NAME[ext] || ext.toUpperCase() + ' file';
+    for (const kind in MEDIA_EXT) if (MEDIA_EXT[kind].split(' ').indexOf(ext) >= 0) return { ext, kind, label };
+    if (OTHER_EXT.split(' ').indexOf(ext) >= 0) return { ext, kind: 'other', label };
+    return null;
+  }
+  function cleanUrl(url, p) {
+    const out = new URL(url.href);
+    const keys = Array.from(new Set(out.searchParams.keys()));
+    keys.forEach(k => {
+      if (p && p.keep) { if (p.keep.indexOf(k) < 0) out.searchParams.delete(k); }
+      else if (TRACKING.test(k)) out.searchParams.delete(k);
+    });
+    if (out.searchParams.toString() === '') out.search = '';
+    if (!p || p.id !== 'mega') out.hash = '';
+    return out.href;
+  }
+  function outputsFor(d) {
+    const list = (OUTPUTS[d.type] || []).map(o => ({ label: o[0], ext: o[1], kind: o[2] }));
+    if (d.thumb) list.push({ label: 'Cover image', ext: 'jpg', kind: 'image', url: d.thumb, real: true });
+    return list;
+  }
+  function detect(url) {
+    const t0 = performance.now();
+    const host = url.hostname;
+    const file = fileKind(url);
+    let d;
+    if (file) {
+      d = { platform: DIRECT, type: 'file', label: file.label, file, direct: true, id: '', note: '', probing: true, corsOk: null };
+      d.canonical = cleanUrl(url, null);
+      let last = paths(url).pop() || '';
+      try { last = decodeURIComponent(last); } catch (e) { /* keep the encoded name */ }
+      d.fileName = fileName(last) || 'download';
+    } else {
+      const p = findPlatform(host);
+      const k = (p.kind ? p.kind(url, host) : null) || PAGE;
+      d = { platform: p, type: k.type, label: k.label, id: k.id || '', note: k.note || '', direct: false };
+      d.canonical = (p.canonical && p.canonical(url, k)) || cleanUrl(url, p);
+      d.thumb = p.thumb ? p.thumb(d) : '';
+      d.outputs = outputsFor(d);
+    }
+    d.state = 'ready';
+    d.detectMs = performance.now() - t0;
+    d.fv = 1;
+    return d;
+  }
+
+  /* ---------- page elements ---------- */
+  const $ = id => document.getElementById(id);
+  const input = $('link-input');
+  const cardsBox = $('cards');
+  let run = 0;        // id of the newest analysis; results of older ones are dropped
+  let items = [];     // [{ d: detection, refs: card parts }] of the newest analysis
+  let lastKey = '';
+
+  function extColor(ext) {
+    const e = String(ext).toLowerCase();
+    if (MEDIA_EXT.video.indexOf(e) >= 0) return '#7C3AED';
+    if (MEDIA_EXT.audio.indexOf(e) >= 0) return '#0E7490';
+    if (MEDIA_EXT.image.indexOf(e) >= 0) return '#C2410C';
+    return '#52525B';
+  }
+  function extTag(ext, cls) {
+    return h('span', { class: cls, style: '--ext:' + extColor(ext), text: String(ext).toUpperCase().slice(0, 4) });
+  }
+
+  function fmtRow(f) {
+    const row = h('button', { class: 'fmt' + (f.primary ? ' fmt-primary' : ''), type: 'button' },
+      h('span', { class: 'fmt-bar', 'aria-hidden': 'true' }),
+      extTag(f.ext, 'fmt-ext'),
+      h('span', { class: 'fmt-main' }, h('span', { class: 'fmt-label', text: f.label }), h('span', { class: 'fmt-meta', text: f.meta || '' })),
+      h('span', { class: 'fmt-side' }, icon(f.icon || 'download')));
+    row.addEventListener('click', f.onClick);
+    return row;
+  }
+
+  function renderFormats(refs) {
+    const d = refs.d;
+    const box = refs.formats;
+    const preview = !settings.engine;
+    box.replaceChildren();
+    refs.label.hidden = false;
+    if (d.direct) {
+      refs.label.textContent = 'Download';
+      if (d.htmlPage) {
+        box.appendChild(fmtRow({ ext: d.file.ext, label: 'Open in a new tab', icon: 'open', onClick: () => openTab(d.canonical) }));
+      } else {
+        box.appendChild(fmtRow({ ext: d.file.ext, label: 'Save file', meta: d.fileName, primary: true, onClick: e => saveDirect(refs, e.currentTarget) }));
+        box.appendChild(fmtRow({ ext: d.file.ext, label: 'Open in a new tab', icon: 'open', onClick: () => openTab(d.canonical) }));
+      }
+      return;
+    }
+    if (d.formats && d.formats.length) {
+      refs.label.textContent = 'Formats';
+      d.formats.forEach(f => box.appendChild(fmtRow({
+        ext: f.ext, label: f.label,
+        meta: [f.quality, f.filesize ? fmtBytes(f.filesize) : ''].filter(Boolean).join(' · '),
+        primary: f === d.formats[0], onClick: e => saveFormat(refs, f, e.currentTarget)
+      })));
+      return;
+    }
+    if (d.state === 'resolving') {
+      refs.label.textContent = 'Formats';
+      for (let i = 0; i < 3; i++) box.appendChild(h('div', { class: 'skel', 'aria-hidden': 'true' }));
+      return;
+    }
+    if (d.state === 'error') { refs.label.hidden = true; return; }
+    if (!d.outputs || !d.outputs.length) { refs.label.hidden = true; return; }
+    refs.label.textContent = preview ? 'Formats an engine will offer' : 'Formats';
+    const expected = d.outputs.filter(o => !o.real);
+    if (expected.length) {
+      box.appendChild(h('div', { class: 'chips' }, expected.map(o => h('span', { class: 'fchip' },
+        extTag(o.ext, 'fchip-ext'), o.label.replace(/^\S+ · /, '')))));
+    }
+    d.outputs.filter(o => o.real).forEach(o => box.appendChild(fmtRow({
+      ext: o.ext, label: 'Save cover image', meta: 'JPG from the platform', onClick: e => saveStream(o.url, fileName(d.title || d.platform.name + ' ' + d.id) + '.' + o.ext, e.currentTarget)
+    })));
+  }
+
+  function noteFor(d) {
+    if (d.direct) {
+      if (d.htmlPage) return { text: 'This address returns a web page rather than a file, so it cannot be saved directly.', kind: 'warn' };
+      if (d.probing) return { text: 'Checking the file…' };
+      if (d.corsOk === false) return { text: 'The host does not let other sites read this file, so its size is unknown and Save opens it in a new tab.', kind: 'warn' };
+      if (d.corsOk === null) return { text: 'The file could not be checked in advance. Save will try to fetch it.' };
+      return { text: d.size ? 'Ready to save · ' + fmtBytes(d.size) + (d.mime ? ' · ' + d.mime : '') : 'Ready to save' };
+    }
+    if (d.state === 'resolving') return { text: 'Resolving through the engine…' };
+    if (d.state === 'error') return { text: d.error, kind: 'err' };
+    if (d.state === 'unavailable') return { text: d.platform.name + ' returned no preview for this link. It may be private, removed or age-restricted.', kind: 'warn' };
+    let text = d.note || '';
+    if (!settings.engine) {
+      text += (text ? ' ' : '') + (d.type === 'page' && !d.id
+        ? 'No media is visible in this address. A connected engine can inspect the page.'
+        : 'Saving from ' + d.platform.name + ' needs a connected engine.');
+    }
+    return { text };
+  }
+
+  function buildCard(d, runId) {
+    const p = d.platform;
+    const refs = { d, runId, thumbSrc: null, fv: 0 };
+    refs.thumb = h('div', { class: 'thumb thumb-ph' });
+    refs.title = h('h3', { class: 'card-title' });
+    refs.sub = h('p', { class: 'card-sub' });
+    refs.formats = h('div', { class: 'formats' });
+    refs.note = h('p', { class: 'card-note' });
+    refs.label = h('p', { class: 'card-label' });
+    refs.root = h('article', { class: 'card', role: 'listitem' },
+      h('header', { class: 'card-head' },
+        badge(p),
+        h('div', { class: 'card-who' }, h('strong', { text: p.name }), h('small', { title: new URL(d.canonical).hostname, text: new URL(d.canonical).hostname.replace(/^www\./, '') })),
+        h('span', { class: 'card-chips' },
+          h('span', { class: 'chip', text: d.label }),
+          h('span', { class: 'chip chip-time', title: 'Time taken to recognise this link on your device', text: fmtMs(d.detectMs) }))),
+      refs.thumb,
+      refs.title,
+      refs.sub,
+      // shown without the scheme so the useful part of the address stays visible on narrow cards
+        // shown without the scheme and "www." so the useful part of the address stays visible on narrow cards
+        h('div', { class: 'link-row' },
+          h('code', { title: d.canonical, text: d.canonical.replace(/^https?:\/\/(www\.)?/, '') }),
+        h('button', { class: 'icon-btn', type: 'button', title: 'Copy clean link', 'aria-label': 'Copy clean link', onClick: () => copyText(d.canonical) }, icon('copy'))),
+      refs.label,
+      refs.formats,
+      refs.note,
+      h('div', { class: 'card-actions' },
+        h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onClick: () => openTab(d.canonical) },
+          icon('open'), d.direct ? 'Open file' : 'Open on ' + p.name)));
+    paint(refs);
+    return refs;
+  }
+
+  const PLAYABLE = { video: 1, short: 1, live: 1, post: 1, story: 1, playlist: 1, link: 1 };
+  function paint(refs) {
+    const d = refs.d;
+    const p = d.platform;
+    refs.title.textContent = d.title || (d.direct ? d.fileName : p.name + ' ' + d.label.toLowerCase());
+    refs.sub.textContent = d.author || (d.id ? d.label + ' · ' + d.id : '');
+    // thumbnail: a real image when one is known, otherwise a placeholder
+    if (d.thumb) {
+      if (d.thumb !== refs.thumbSrc) {
+        refs.thumbSrc = d.thumb;
+        const img = h('img', { alt: '', decoding: 'async', referrerpolicy: 'no-referrer', src: d.thumb });
+        img.addEventListener('error', () => { d.thumb = ''; d.fv++; paint(refs); });
+        refs.thumb.className = 'thumb';
+        refs.thumb.replaceChildren(img, PLAYABLE[d.type] ? h('div', { class: 'thumb-play' }, h('span', null, icon('play'))) : null);
+      }
+    } else if (refs.thumbSrc !== null || !refs.thumb.childElementCount) {
+      refs.thumbSrc = null;
+      refs.thumb.className = 'thumb thumb-ph';
+      refs.thumb.replaceChildren(badge(p));
+    }
+    if (refs.fv !== d.fv) { refs.fv = d.fv; renderFormats(refs); }
+    const n = noteFor(d);
+    refs.note.textContent = n.text;
+    refs.note.className = 'card-note' + (n.kind ? ' is-' + n.kind : '');
+    refs.note.hidden = !n.text;
+    updateSaveAll();
+  }
+
+  function copyText(text) {
+    const done = () => toast('Clean link copied', { kind: 'ok' });
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, () => toast('Copying was blocked by the browser. Select the link and copy it manually.', { kind: 'error' }));
+      return;
+    }
+    const field = h('textarea', { class: 'sr-only', 'aria-hidden': 'true', tabindex: '-1' }, text);
+    document.body.appendChild(field);
+    field.select();
+    const ok = document.execCommand('copy');
+    field.remove();
+    toast(ok ? 'Clean link copied' : 'Copying was blocked by the browser.', { kind: ok ? 'ok' : 'error' });
+  }
+
+  /* ---------- saving ---------- */
+  function saveBlob(blob, name) {
+    const href = URL.createObjectURL(blob);
+    const a = h('a', { href, download: name, target: '_blank', rel: 'noopener' });
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 60000);
+  }
+  async function streamDownload(url, onProgress) {
+    const started = performance.now();
+    const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error('the server answered ' + res.status);
+    const total = Number(res.headers.get('content-length')) || 0;
+    const type = (res.headers.get('content-type') || '').split(';')[0].trim();
+    const chunks = [];
+    let received = 0, last = 0;
+    if (res.body && res.body.getReader) {
+      const reader = res.body.getReader();
+      for (;;) {
+        const step = await reader.read();
+        if (step.done) break;
+        chunks.push(step.value);
+        received += step.value.length;
+        const now = performance.now();
+        if (now - last > 90) { last = now; onProgress(received, total, now - started); }
+      }
+    } else {
+      const blob = await res.blob();
+      chunks.push(blob);
+      received = blob.size;
+    }
+    return { blob: new Blob(chunks, { type: type || 'application/octet-stream' }), size: received, ms: performance.now() - started };
+  }
+  // Saves `url` as `name`; the button shows progress while the bytes arrive.
+  async function saveStream(url, name, btn) {
+    const label = btn.querySelector('.fmt-label');
+    const meta = btn.querySelector('.fmt-meta');
+    const bar = btn.querySelector('.fmt-bar');
+    const oldLabel = label.textContent;
+    const oldMeta = meta.textContent;
+    btn.setAttribute('aria-busy', 'true');
+    btn.disabled = true;
+    try {
+      const res = await streamDownload(url, (received, total, elapsed) => {
+        const pct = total ? Math.min(100, received / total * 100) : 0;
+        bar.style.width = pct ? pct.toFixed(1) + '%' : '';
+        meta.textContent = (pct ? Math.floor(pct) + '% · ' : '') + fmtBytes(received) + (total ? ' of ' + fmtBytes(total) : '') +
+          ' · ' + fmtBytes(received / Math.max(elapsed / 1000, 0.05)) + '/s';
+      });
+      saveBlob(res.blob, name);
+      btn.classList.add('is-done');
+      label.textContent = 'Saved ' + name;
+      meta.textContent = fmtBytes(res.size) + ' in ' + fmtMs(res.ms);
+      setTimeout(() => { btn.classList.remove('is-done'); label.textContent = oldLabel; meta.textContent = oldMeta; }, 4000);
+      toast('Saved ' + name + ' (' + fmtBytes(res.size) + ')', { kind: 'ok' });
+      return { ok: true };
+    } catch (err) {
+      label.textContent = oldLabel;
+      meta.textContent = oldMeta;
+      // A TypeError from fetch means the host refused a cross-origin request.
+      if (err instanceof TypeError) return { ok: false, blocked: true };
+      toast('The download failed: ' + err.message + '.', { kind: 'error' });
+      return { ok: false };
+    } finally {
+      btn.removeAttribute('aria-busy');
+      btn.disabled = false;
+      bar.style.width = '';
+    }
+  }
+  // Streams a file through the engine proxy, keeping the nothing-stored promise.
+  function engineProxy(d) {
+    return settings.engine.replace(/\/+$/, '') + '/download?u=' + encodeURIComponent(d.canonical);
+  }
+  async function saveDirect(refs, btn) {
+    const d = refs.d;
+    if (d.corsOk === false) {
+      if (settings.engine) { await saveStream(engineProxy(d), d.fileName, btn); return; }
+      openTab(d.canonical);
+      toast('Opened the file in a new tab. If it plays instead of saving, use the browser menu to save it.');
+      return;
+    }
+    const res = await saveStream(d.canonical, d.fileName, btn);
+    if (res.blocked) {
+      d.corsOk = false;
+      paint(refs);
+      if (settings.engine) {  // the host blocked the direct fetch: the engine streams it instead
+        await saveStream(engineProxy(d), d.fileName, btn);
+        return;
+      }
+      toast('This host does not let other sites save its files directly.', {
+        kind: 'error', action: { label: 'Open in a new tab', onClick: () => openTab(d.canonical) }
+      });
+    }
+  }
+  function saveFormat(refs, f, btn) {
+    return saveStream(f.url, fileName(refs.d.title || refs.d.platform.name + ' ' + refs.d.id) + '.' + f.ext, btn).then(res => {
+      if (res.blocked) toast('The engine did not allow this download directly.', {
+        kind: 'error', action: { label: 'Open in a new tab', onClick: () => openTab(f.url) }
+      });
+    });
+  }
+
+  /* ---------- details that arrive after the card ---------- */
+  const META = {
+    youtube: d => oembed('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(d.canonical)),
+    vimeo: d => oembed('https://vimeo.com/api/oembed.json?url=' + encodeURIComponent(d.canonical)),
+    noembed: d => oembed('https://noembed.com/embed?url=' + encodeURIComponent(d.canonical))
+  };
+  // Public preview data (oEmbed). `unavailable` marks a link the platform says it cannot show.
+  async function oembed(url) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3500);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, credentials: 'omit' });
+      if (!res.ok) { const err = new Error('preview ' + res.status); err.unavailable = res.status !== 429; throw err; }
+      const data = await res.json();
+      return { title: String(data.title || '').slice(0, 140), author: String(data.author_name || '').slice(0, 80), thumb: httpUrl(data.thumbnail_url) };
+    } finally { clearTimeout(timer); }
+  }
+  async function loadPreview(d, refs, runId) {
+    if (!settings.details || !d.platform.meta || !META[d.platform.meta]) return;
+    try {
+      const m = await META[d.platform.meta](d);
+      if (runId !== run) return;
+      if (!m) return;
+      if (m.title) d.title = m.title;
+      if (m.author) d.author = m.author;
+      if (m.thumb && !d.thumb) d.thumb = m.thumb;
+    } catch (err) {
+      if (runId !== run) return;
+      if (!err.unavailable) return;
+      d.state = 'unavailable';
+      d.thumb = '';
+    }
+    d.fv++;
+    paint(refs);
+  }
+  // Asks the file host for size and type, and whether it allows cross-origin saves.
+  async function probeFile(d, refs, runId) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    try {
+      const res = await fetch(d.canonical, { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      const total = Number(res.headers.get('content-length')) || 0;
+      if (res.body) await res.body.cancel();
+      if (runId !== run) return;
+      if (/^text\/html/.test(type)) d.htmlPage = true;
+      d.corsOk = true;
+      d.size = total;
+      d.mime = type;
+    } catch (err) {
+      if (runId !== run) return;
+      d.corsOk = err.name === 'AbortError' ? null : false;
+    } finally {
+      clearTimeout(timer);
+    }
+    d.probing = false;
+    d.fv++;
+    paint(refs);
+  }
+  async function resolveViaEngine(d, refs, runId) {
+    d.state = 'resolving';
+    d.fv++;
+    paint(refs);
+    const base = settings.engine.replace(/\/+$/, '');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 45000);
+    try {
+      const res = await fetch(base + '/resolve', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: d.canonical }), signal: ctrl.signal
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok || !data || !Array.isArray(data.formats)) throw new Error((data && data.message) || 'The engine could not resolve this link.');
+      if (runId !== run) return;
+      d.formats = data.formats.filter(f => f && httpUrl(f.url, base)).map(f => ({
+        label: String(f.label || (String(f.ext || 'file').toUpperCase() + ' file')).slice(0, 60),
+        ext: String(f.ext || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin',
+        quality: f.quality ? String(f.quality).slice(0, 12) : '',
+        filesize: Number(f.filesize) > 0 ? Number(f.filesize) : 0,
+        url: httpUrl(f.url, base)
+      }));
+      if (!d.formats.length) throw new Error('The engine found no downloadable format for this link.');
+      d.state = 'ready';
+      if (data.title) d.title = String(data.title).slice(0, 140);
+      if (data.author) d.author = String(data.author).slice(0, 80);
+      if (httpUrl(data.thumbnail)) d.thumb = httpUrl(data.thumbnail);
+    } catch (err) {
+      if (runId !== run) return;
+      d.state = 'error';
+      d.error = err.name === 'AbortError' ? 'The engine took too long to answer.' : err.message;
+    } finally { clearTimeout(timer); }
+    d.fv++;
+    paint(refs);
+  }
+  function enrich(it, runId) {
+    const d = it.d;
+    if (d.direct) {
+      return probeFile(d, it.refs, runId).then(() => {
+        // the host refuses cross-origin saves (or sent a webpage): with an engine
+        // connected, that card switches to engine formats instead of dead-ending
+        if (runId !== run || !settings.engine) return;
+        if (d.corsOk === false || d.htmlPage) return resolveViaEngine(d, it.refs, runId);
+      });
+    }
+    if (settings.engine) return resolveViaEngine(d, it.refs, runId);
+    return loadPreview(d, it.refs, runId);
+  }
+
+  /* ---------- analysis ---------- */
+  function showEmpty() {
+    run++;
+    items = [];
+    cardsBox.replaceChildren();
+    $('empty').hidden = false;
+    $('results-head').hidden = true;
+    $('preview-notice').hidden = true;
+    lastKey = '';
+  }
+  function analyze(force) {
+    const urls = extractUrls(input.value);
+    if (!urls.length) { showEmpty(); return; }
+    const key = urls.map(u => u.href).join('\n') + '|' + settings.engine + '|' + settings.details;
+    if (!force && key === lastKey) return;
+    lastKey = key;
+    const runId = ++run;
+    const started = performance.now();
+    items = urls.slice(0, MAX_LINKS).map(u => ({ d: detect(u), refs: null }));
+    cardsBox.replaceChildren();
+    items.forEach(it => { it.refs = buildCard(it.d, runId); cardsBox.appendChild(it.refs.root); });
+    $('empty').hidden = true;
+    $('results-head').hidden = false;
+    $('save-all').hidden = true;
+    const slowest = Math.max.apply(null, items.map(it => it.d.detectMs));
+    const count = items.length;
+    requestAnimationFrame(() => {
+      if (runId !== run) return;
+      $('results-meta').textContent = count + (count === 1 ? ' link' : ' links') + ' · recognised in ' + fmtMs(slowest) +
+        ' · on screen in ' + fmtMs(performance.now() - started) + (urls.length > MAX_LINKS ? ' · first ' + MAX_LINKS + ' of ' + urls.length : '');
+      updateSaveAll();
+    });
+    $('stat-detect').textContent = fmtMs(slowest);
+    $('stat-detect-sub').textContent = count === 1 ? 'Last link you pasted' : 'Slowest of ' + count + ' links just pasted';
+    $('a11y-status').textContent = count + (count === 1 ? ' link recognised' : ' links recognised');
+    const preview = !settings.engine;
+    $('preview-notice').hidden = !(preview && !noticeOff);
+    remember(items.map(it => it.d));
+    items.forEach(it => enrich(it, runId));
+  }
+  function downloadable() {
+    return items.filter(it => it.refs && it.refs.formats.querySelector('.fmt-primary'));
+  }
+  function updateSaveAll() {
+    const list = downloadable();
+    const btn = $('save-all');
+    btn.hidden = list.length < 2;
+    btn.textContent = 'Save all (' + list.length + ')';
+    btn.disabled = false;
+  }
+  async function saveAll() {
+    const btn = $('save-all');
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    let saved = 0;
+    for (const it of downloadable()) {
+      const row = it.refs.formats.querySelector('.fmt-primary');
+      if (!row || row.disabled) continue;
+      row.click();
+      // wait until the row has finished (it is disabled while saving)
+      while (row.disabled) await new Promise(r => setTimeout(r, 100));
+      if (row.classList.contains('is-done')) saved++;
+    }
+    toast(saved + ' of ' + downloadable().length + ' files saved', { kind: saved ? 'ok' : 'error' });
+    updateSaveAll();
+  }
+
+  /* ---------- live detection while typing ---------- */
+  function liveDetect() {
+    const urls = extractUrls(input.value);
+    const box = $('live');
+    box.replaceChildren();
+    urls.slice(0, 4).forEach(u => {
+      const d = detect(u);
+      box.appendChild(h('span', { class: 'live-chip' }, badge(d.platform, true),
+        h('span', { text: d.platform.name + ' · ' + d.label }), h('span', { class: 'live-time', text: fmtMs(d.detectMs) })));
+    });
+    if (urls.length > 4) box.appendChild(h('span', { class: 'live-more', text: '+' + (urls.length - 4) + ' more' }));
+  }
+
+  /* ---------- recent links (stored on this device only) ---------- */
+  function remember(list) {
+    let recent = [];
+    try { recent = JSON.parse(read('recent') || '[]'); } catch (e) { recent = []; }
+    if (!Array.isArray(recent)) recent = [];
+    list.forEach(d => { recent = recent.filter(r => r.url !== d.canonical); recent.unshift({ url: d.canonical, name: d.platform.name }); });
+    recent = recent.slice(0, 6);
+    store('recent', JSON.stringify(recent));
+    renderRecent(recent);
+  }
+  function renderRecent(recent) {
+    const box = $('recent');
+    if (!recent || !recent.length) { box.hidden = true; box.replaceChildren(); return; }
+    box.replaceChildren(h('span', { text: 'Recent:' }));
+    recent.forEach(r => box.appendChild(h('button', { class: 'recent-chip', type: 'button', title: r.url, text: r.name, onClick: () => { input.value = r.url; autosize(); analyze(true); } })));
+    box.hidden = false;
+  }
+
+  /* ---------- static lists ---------- */
+  function renderPlatforms() {
+    const all = R.concat([DIRECT]);
+    $('plat-grid').replaceChildren.apply($('plat-grid'), all.map(p => h('div', { class: 'plat' }, badge(p, true),
+      h('div', { style: 'min-width:0' }, h('b', { text: p.name }), h('small', { text: p.tags })))));
+    $('stat-platforms').textContent = R.length;
+    $('n-others').textContent = R.length - 6;
+    $('stat-parallel').textContent = MAX_LINKS;
+  }
+  const SAMPLES = [
+    { url: 'https://youtu.be/aqz-KE-bpKQ', name: 'YouTube', real: false },
+    { url: 'https://www.tiktok.com/@scout2015/video/6718335390845095173', name: 'TikTok', real: false },
+    { url: 'https://mdn.github.io/shared-assets/videos/flower.mp4', name: 'MP4 file', real: true },
+    { url: 'https://mdn.github.io/shared-assets/audio/t-rex-roar.mp3', name: 'MP3 file', real: true }
+  ];
+  function renderSamples() {
+    const box = $('samples');
+    SAMPLES.forEach(s => {
+      const d = detect(new URL(s.url));
+      box.appendChild(h('button', { class: 'sample', type: 'button', onClick: () => { input.value = s.url; autosize(); analyze(true); } },
+        badge(d.platform, true, s.name), s.name,
+        s.real ? h('em', { text: 'real download' }) : null));
+    });
+  }
+
+  /* ---------- settings and engine status ---------- */
+  // `short` is shown instead of `text` on phones, where the header is narrow.
+  function setPill(state, text, short) {
+    const pill = $('engine-pill');
+    pill.className = 'pill is-' + state;
+    pill.replaceChildren(h('span', { class: 'dot' }),
+      h('span', { class: 'pill-label pill-long', text }),
+      h('span', { class: 'pill-label pill-short', text: short || text }));
+  }
+  async function refreshEngine() {
+    // the FAQ's advice about a missing save button only applies while no engine is known
+    $('faq-help-engine').hidden = !!settings.engine;
+    const remoteTimeout = (IS_REMOTE || DEFAULT_ENGINE) ? 55000 : 4000;
+    if (!settings.engine) {
+      await findEngine();
+    } else {
+      setPill('checking', (IS_REMOTE || DEFAULT_ENGINE) ? 'Connecting engine' : 'Checking engine', 'Checking');
+      const ms = await pingEngine(settings.engine, remoteTimeout);
+      if (ms != null) {
+        setPill('online', 'Engine connected · ' + ms + ' ms', 'Engine · ' + ms);
+      } else if (!await findEngine()) {
+        if (LOCAL_ENGINES.includes(settings.engine) || settings.engine === location.origin || settings.engine === DEFAULT_ENGINE) {
+          settings.engine = '';
+          store('engine', '');
+          $('faq-help-engine').hidden = false;
+          setPill('preview', 'Preview mode');
+        } else {
+          setPill('offline', 'Engine unreachable', 'Engine offline');
+        }
+      }
+    }
+    startLooking();
+  }
+  async function checkEngineNow() {
+    const timeout = (IS_REMOTE || DEFAULT_ENGINE) ? 55000 : 4000;
+    if (settings.engine) {
+      setPill('checking', 'Checking engine', 'Checking');
+      const ms = await pingEngine(settings.engine, timeout);
+      if (ms != null) {
+        setPill('online', 'Engine connected · ' + ms + ' ms', 'Engine · ' + ms);
+        toast('Engine connected (' + ms + ' ms).', { kind: 'ok' });
+        if (items.length) analyze(true);
+        return;
+      }
+    }
+    const found = await findEngine();
+    if (found) return;
+    toast(IS_REMOTE
+      ? 'The server engine is still waking up or unreachable. Try again in a few seconds.'
+      : 'No local engine answered yet. Run start-windows.bat (Windows) or bash start-mac-linux.sh, or set an engine URL in Settings.', {
+      kind: 'error',
+      action: { label: 'Settings', onClick: openSettings }
+    });
+  }
+  // Asks an engine for /health and returns the round trip in milliseconds, or null.
+  async function pingEngine(base, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    const t0 = performance.now();
+    try {
+      const res = await fetch(base.replace(/\/+$/, '') + '/health', { signal: ctrl.signal });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      if (!data || data.ok !== true || data.name !== 'flashgrab-engine') return null;
+      return Math.round(performance.now() - t0);
+    } catch (e) { return null; } finally { clearTimeout(timer); }
+  }
+  // Looks for an engine (configured/same-origin remotely, or local ports on this PC)
+  // and connects to the first one that answers.
+  async function findEngine(quiet) {
+    if (!quiet) setPill('checking', (IS_REMOTE || DEFAULT_ENGINE) ? 'Waking engine' : 'Looking for an engine', 'Looking');
+    for (const base of candidateEngines()) {
+      const isRemoteTarget = !LOCAL_ENGINES.includes(base) && !/^https?:\/\/(127\.0\.0\.1|localhost)/.test(base);
+      const ms = await pingEngine(base, quiet ? (isRemoteTarget ? 10000 : 2000) : (isRemoteTarget ? 55000 : 2500));
+      if (ms == null) continue;
+      const fresh = settings.engine !== base;
+      settings.engine = base;
+      if (!isRemoteTarget) store('engine', base);
+      setPill('online', (isRemoteTarget ? 'Engine connected · ' : 'Engine found · ') + ms + ' ms', 'Engine · ' + ms);
+      $('faq-help-engine').hidden = true;
+      if (fresh) {
+        if (!isRemoteTarget) toast('Engine found at ' + base + ' — platform links can save now.', { kind: 'ok' });
+        if (items.length) analyze(true);
+      }
+      return base;
+    }
+    if (!quiet) setPill('preview', 'Preview mode');
+    return null;
+  }
+  // While no engine is known, knock on the usual addresses every few seconds, so one
+  // started after the page was opened is picked up without any action.
+  let lookTimer = 0;
+  function startLooking() {
+    if (settings.engine) return;
+    clearTimeout(lookTimer);
+    lookTimer = setTimeout(lookLoop, 5000);
+  }
+  async function lookLoop() {
+    if (settings.engine) return;
+    await findEngine(true);
+    if (!settings.engine) lookTimer = setTimeout(lookLoop, 5000);
+  }
+  function openSettings() {
+    $('engine-url').value = settings.engine;
+    $('details-toggle').checked = settings.details;
+    $('engine-error').hidden = true;
+    if (typeof $('settings').showModal === 'function') $('settings').showModal();
+    else $('settings').setAttribute('open', '');
+    $('engine-url').focus();
+  }
+  function closeSettings() {
+    if (typeof $('settings').close === 'function') $('settings').close();
+    else $('settings').removeAttribute('open');
+  }
+  function saveSettings(e) {
+    e.preventDefault();
+    const value = $('engine-url').value.trim();
+    if (value && !httpUrl(value)) { $('engine-error').hidden = false; $('engine-url').focus(); return; }
+    const changed = value !== settings.engine || $('details-toggle').checked !== settings.details;
+    settings.engine = value;
+    settings.details = $('details-toggle').checked;
+    store('engine', settings.engine);
+    store('details', settings.details ? '1' : '0');
+    closeSettings();
+    refreshEngine();
+    if (changed && items.length) analyze(true);
+    toast('Settings saved', { kind: 'ok' });
+  }
+
+  /* ---------- input wiring ---------- */
+  function autosize() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 176) + 'px';
+  }
+  let typeTimer = 0;
+  input.addEventListener('input', () => { autosize(); liveDetect(); clearTimeout(typeTimer); typeTimer = setTimeout(analyze, 800); });
+  input.addEventListener('paste', () => setTimeout(analyze, 0));
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(typeTimer); analyze(true); }
+    if (e.key === 'Escape' && input.value) { input.value = ''; autosize(); liveDetect(); showEmpty(); }
+  });
+  $('tool').addEventListener('submit', e => { e.preventDefault(); clearTimeout(typeTimer); analyze(true); });
+  $('paste-btn').addEventListener('click', async () => {
+    if (!navigator.clipboard || !navigator.clipboard.readText) { toast('Press Ctrl+V (or ⌘V) to paste your link.'); input.focus(); return; }
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text) { toast('Your clipboard is empty.'); return; }
+      input.value = text;
+      autosize(); liveDetect(); analyze(true);
+      input.focus();
+    } catch (e) { toast('The browser blocked clipboard access. Press Ctrl+V (or ⌘V) instead.'); input.focus(); }
+  });
+  // Pasting anywhere on the page fills the link box.
+  document.addEventListener('paste', e => {
+    const t = e.target;
+    if (t === input || (t && t.closest && t.closest('textarea, input, [contenteditable="true"]'))) return;
+    const text = e.clipboardData && e.clipboardData.getData('text');
+    if (!text || !extractUrls(text).length) return;
+    e.preventDefault();
+    input.value = text;
+    autosize(); liveDetect(); analyze(true);
+    input.focus();
+  });
+  document.addEventListener('keydown', e => {
+    const t = e.target;
+    if (e.key === '/' && !(t && t.closest && t.closest('textarea, input, [contenteditable="true"]'))) { e.preventDefault(); input.focus(); }
+  });
+  $('engine-pill').addEventListener('click', openSettings);
+  $('notice-connect').addEventListener('click', checkEngineNow);
+  $('faq-connect').addEventListener('click', checkEngineNow);
+  // A code block or table that is wider than the screen scrolls sideways. The
+  // faded edge says so until it has been scrolled to the end.
+  document.querySelectorAll('.scroll-x').forEach(box => {
+    const el = box.firstElementChild;
+    const update = () => box.classList.toggle('can-scroll', el.scrollWidth > el.clientWidth + 1 && el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
+    el.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  });
+  $('notice-close').addEventListener('click', () => { noticeOff = true; store('notice', '0'); $('preview-notice').hidden = true; });
+  $('settings-form').addEventListener('submit', saveSettings);
+  $('settings-cancel').addEventListener('click', closeSettings);
+  $('settings').addEventListener('click', e => { if (e.target === $('settings')) closeSettings(); });
+  $('clear-recent').addEventListener('click', () => { store('recent', '[]'); renderRecent([]); toast('Recent links cleared from this device', { kind: 'ok' }); });
+  $('save-all').addEventListener('click', saveAll);
+
+  /* ---------- start ---------- */
+  loadSettings();
+  renderPlatforms();
+  renderSamples();
+  // the chat's preview pane is an https page; there the browser blocks the probe,
+  // so the notice explains that the files must be opened on the user's device
+  $('preview-https-hint').hidden = IS_REMOTE || !!DEFAULT_ENGINE || location.protocol === 'file:' || location.protocol === 'http:';
+  let recent = [];
+  try { recent = JSON.parse(read('recent') || '[]'); } catch (e) { recent = []; }
+  renderRecent(Array.isArray(recent) ? recent : []);
+  refreshEngine();
+  autosize();
+  if (window.innerWidth >= 900) input.focus({ preventScroll: true });
+})();
+</script>
+</body>
+</html>

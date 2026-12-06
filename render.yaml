@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: flashgrab
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python flashgrab-engine.py
+    healthCheckPath: /health

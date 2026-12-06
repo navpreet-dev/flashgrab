@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.mp3
+*.m4a
