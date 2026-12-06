@@ -1434,7 +1434,7 @@ html:has(dialog[open]){overflow:hidden}
     paint(refs);
     const base = settings.engine.replace(/\/+$/, '');
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 45000);
+    const timer = setTimeout(() => ctrl.abort(), 65000);
     try {
       const res = await fetch(base + '/resolve', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },

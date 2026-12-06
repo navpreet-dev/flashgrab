@@ -30,6 +30,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -50,6 +52,22 @@ CORS = {
     "Access-Control-Allow-Private-Network": "true",
 }
 HEADER_HINTS = {}
+RESOLVE_CACHE = {}
+CACHE_TTL = 180
+_YTDLP_MOD = None
+_YTDLP_LOCK = threading.Lock()
+
+
+def get_ytdlp_module():
+    """Import yt_dlp once and keep it warm in memory so requests have zero startup delay."""
+    global _YTDLP_MOD
+    if _YTDLP_MOD is not None:
+        return _YTDLP_MOD
+    with _YTDLP_LOCK:
+        if _YTDLP_MOD is None and importlib.util.find_spec("yt_dlp") is not None:
+            import yt_dlp
+            _YTDLP_MOD = yt_dlp
+    return _YTDLP_MOD
 
 
 def ytdlp_cmd():
@@ -115,8 +133,8 @@ def resolve_direct(url):
     }
 
 
-def cookies_args():
-    """Optional yt-dlp cookies from YTDLP_COOKIES or YTDLP_COOKIES_B64 env var."""
+def cookies_path():
+    """Optional yt-dlp cookies file path from YTDLP_COOKIES or YTDLP_COOKIES_B64 env var."""
     raw = os.environ.get("YTDLP_COOKIES") or ""
     b64 = os.environ.get("YTDLP_COOKIES_B64") or ""
     if b64 and not raw:
@@ -125,50 +143,123 @@ def cookies_args():
         except Exception:
             raw = ""
     if not raw.strip():
-        return []
+        return None
     path = os.path.join(tempfile.gettempdir(), "flashgrab_cookies.txt")
     if not os.path.exists(path):
         with open(path, "w", encoding="utf-8") as fp:
             fp.write(raw)
-    return ["--cookies", path]
+    return path
 
 
-def ytdlp_extra_args():
-    """Return JS runtime and YouTube player client arguments for reliable extraction."""
-    args = []
-    if shutil.which("node"):
-        args.extend(["--js-runtimes", "node"])
-    cargs = cookies_args()
-    args.extend(cargs)
-    if not cargs:
-        args.extend(["--extractor-args", "youtube:player_client=default,android_vr,android,ios"])
-    return args
+def is_youtube_url(url):
+    host = (urlparse(url).hostname or "").lower()
+    return any(host == d or host.endswith("." + d) for d in ("youtube.com", "youtu.be", "youtube-nocookie.com"))
+
+
+def _extract_in_process(yt_dlp, url, cookiefile, clients=None, use_js=False, timeout=12):
+    """Run yt_dlp.YoutubeDL directly in memory with no subprocess startup overhead."""
+    errors = []
+
+    class _QuietLogger:
+        def debug(self, msg):
+            pass
+        def warning(self, msg):
+            pass
+        def error(self, msg):
+            errors.append(str(msg))
+
+    opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "skip_download": True,
+        "socket_timeout": timeout,
+        "retries": 1,
+        "extractor_retries": 1,
+        "logger": _QuietLogger(),
+    }
+    if cookiefile:
+        opts["cookiefile"] = cookiefile
+    if clients:
+        opts["extractor_args"] = {"youtube": {"player_client": list(clients)}}
+    if use_js:
+        runtimes = {"deno": {}}
+        if shutil.which("node"):
+            runtimes["node"] = {}
+        opts["js_runtimes"] = runtimes
+    else:
+        opts["js_runtimes"] = {}
+
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            if not info:
+                raise ValueError(errors[-1] if errors else "yt-dlp returned no media info.")
+            return info, None
+    except Exception as exc:
+        msg = (errors[-1] if errors else str(exc)) or "yt-dlp could not extract this link."
+        return None, msg
+
+
+def _extract_via_cli(url, cookiefile):
+    cmd = ytdlp_cmd()
+    if not cmd:
+        return None, "missing_ytdlp"
+    args = cmd + ["-J", "--no-playlist", "--no-warnings", "--no-progress", "--socket-timeout", "12"]
+    if cookiefile:
+        args.extend(["--cookies", cookiefile])
+    elif is_youtube_url(url):
+        args.extend(["--extractor-args", "youtube:player_client=ios_producer,visionos"])
+    try:
+        out = subprocess.run(args + [url], capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return None, "timeout"
+    if out.returncode != 0:
+        tail = (out.stderr or "").strip().splitlines()
+        return None, tail[-1] if tail else "yt-dlp could not extract this link."
+    try:
+        return json.loads(out.stdout), None
+    except ValueError:
+        return None, "yt-dlp returned data this engine could not read."
 
 
 def resolve_ytdlp(url, base):
     """A platform page: let yt-dlp extract it, then hand out its direct media URLs."""
-    cmd = ytdlp_cmd()
-    if not cmd:
-        return fail(422, "unsupported",
-                    "This platform link needs yt-dlp on this computer. Install it with  pip install yt-dlp  and restart the engine.")
-    try:
-        out = subprocess.run(cmd + ["-J", "--no-playlist", "--no-warnings", "--no-progress"] + ytdlp_extra_args() + [url],
-                             capture_output=True, text=True, timeout=40)
-    except subprocess.TimeoutExpired:
-        return fail(504, "unavailable", "The platform took too long to answer.")
-    if out.returncode != 0:
-        if out.stderr:
-            sys.stderr.write("yt-dlp error for %s:\n%s\n" % (url, out.stderr.strip()))
-        tail = (out.stderr or "").strip().splitlines()
-        msg = tail[-1][:220] if tail else "yt-dlp could not extract this link."
+    cookiefile = cookies_path()
+    yt_dlp = get_ytdlp_module()
+    info, err = None, None
+    if yt_dlp is not None:
+        if is_youtube_url(url) and not cookiefile:
+            # Fast pass: JS-less clients skip downloading player.js and running Deno (~1-2s)
+            info, err = _extract_in_process(
+                yt_dlp, url, None, clients=["ios_producer", "visionos"], use_js=False, timeout=10
+            )
+            if not info or not (info.get("formats") or []):
+                # Fallback pass: single JS-capable client with Deno/Node
+                info2, err2 = _extract_in_process(
+                    yt_dlp, url, None, clients=["tv_samsung"], use_js=True, timeout=15
+                )
+                if info2 and (info2.get("formats") or []):
+                    info, err = info2, None
+                elif err2 and not err:
+                    err = err2
+        else:
+            info, err = _extract_in_process(yt_dlp, url, cookiefile, use_js=True, timeout=15)
+    else:
+        info, err = _extract_via_cli(url, cookiefile)
+        if err == "missing_ytdlp":
+            return fail(422, "unsupported",
+                        "This platform link needs yt-dlp on this computer. Install it with  pip install yt-dlp  and restart the engine.")
+        if err == "timeout":
+            return fail(504, "unavailable", "The platform took too long to answer.")
+
+    if not info:
+        sys.stderr.write("yt-dlp error for %s: %s\n" % (url, err))
+        msg = str(err or "yt-dlp could not extract this link.").splitlines()[-1][:220]
         private = any(w in msg.lower() for w in ("private", "login", "sign in", "cookies"))
         if "failed to extract any player response" in msg.lower():
-            msg = "YouTube blocked or returned no player data from this server IP. Try again in a moment or configure YTDLP_COOKIES."
+            msg = "YouTube returned no player data from this server IP. Try again in a moment or configure YTDLP_COOKIES."
         return fail(422, "private" if private else "unavailable", msg)
-    try:
-        info = json.loads(out.stdout)
-    except ValueError:
-        return fail(502, "unavailable", "yt-dlp returned data this engine could not read.")
     combined, video_only, audio_only = [], [], []
     for f in info.get("formats") or []:
         proto = str(f.get("protocol") or "").lower()
@@ -332,13 +423,27 @@ class Handler(BaseHTTPRequestHandler):
         else:
             base = "http://%s:%d" % ("127.0.0.1" if HOST == "0.0.0.0" else HOST, PORT)
         try:
+            now = time.time()
+            cached = RESOLVE_CACHE.get(url)
+            if cached and now - cached[0] < CACHE_TTL:
+                data = json.loads(json.dumps(cached[1]))
+                for f in data["formats"]:
+                    f["url"] = proxy_url(f["url"], base)
+                return self.reply(200, data)
+
             result = resolve_direct(url)
             if result:
+                if len(RESOLVE_CACHE) >= 100:
+                    RESOLVE_CACHE.clear()
+                RESOLVE_CACHE[url] = (now, json.loads(json.dumps(result)))
                 for f in result["formats"]:
                     f["url"] = proxy_url(f["url"], base)
                 return self.reply(200, result)
             code, data = resolve_ytdlp(url, base)
-            if isinstance(data, dict) and data.get("formats"):
+            if code == 200 and isinstance(data, dict) and data.get("formats"):
+                if len(RESOLVE_CACHE) >= 100:
+                    RESOLVE_CACHE.clear()
+                RESOLVE_CACHE[url] = (now, json.loads(json.dumps(data)))
                 for f in data["formats"]:
                     f["url"] = proxy_url(f["url"], base)
             self.reply(code, data)
@@ -418,6 +523,7 @@ def main():
     print("FlashGrab engine running on http://%s:%d" % (HOST, PORT))
     print("Keep this window open, then open flashgrab.html — the page connects by itself.")
     print("Platform links need yt-dlp: %s" % ("found" if ytdlp_cmd() else "not installed (pip install yt-dlp)"))
+    threading.Thread(target=get_ytdlp_module, daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
